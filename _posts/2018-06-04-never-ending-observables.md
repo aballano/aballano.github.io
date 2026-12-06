@@ -2,7 +2,7 @@
 layout: post
 title: Dealing with RxJava's never-ending Observables
 categories:
-  - Rxjava
+  - RxJava
   - Testing
   - Android
   - Kotlin

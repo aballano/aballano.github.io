@@ -2,38 +2,62 @@
 layout: default
 ---
 
-<article class="post detailed">
-  <h1>{{ page.title }}</h1>
+{% assign words = content | number_of_words %}
+{% assign read_mins = words | divided_by: 200 %}
+{% if read_mins < 1 %}{% assign read_mins = 1 %}{% endif %}
 
-  <div>
-    <p class="author_title">{{site.author}}  ·  {{ page.date | date: "%B %e, %Y" }}</p>
-    {% if page.last_modified_at %}
-    <p class="author_title" datetime="{{ page.last_modified_at | date_to_xmlschema }}">(Updated: {{ page.last_modified_at | date: "%b %-d, %Y" }})</p>
-    {% endif %}
-    <div class="post-tags">
-      {% if post %}
-        {% assign categories = post.categories %}
-      {% else %}
-        {% assign categories = page.categories %}
+<article class="article-wrap">
+  <header class="article-head">
+    <a class="back-link" href="{{ site.baseurl }}/archive/">← all notes</a>
+    <h1>{{ page.title }}</h1>
+    <div class="article-meta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y-%m-%d" }}</time>
+      <span>·</span>
+      <span>{{ read_mins }} min read</span>
+      {% if page.last_modified_at %}
+        <span>·</span>
+        <span>updated {{ page.last_modified_at | date: "%Y-%m-%d" }}</span>
       {% endif %}
-      {% for category in categories %}
-        <a href="{{site.baseurl}}/categories/#{{category|slugize}}">{{category}}</a>
-        {% unless forloop.last %}&nbsp;{% endunless %}
+    </div>
+    {% if page.categories and page.categories.size > 0 %}
+    <div class="tags article-tags">
+      {% for category in page.categories %}
+        <a class="tag tag-link" href="{{ site.baseurl }}/categories/#{{ category | slugify }}">{{ category | downcase }}</a>
       {% endfor %}
     </div>
-  </div>
-    
-  <div class="entry">
+    {% endif %}
+  </header>
+
+  <div class="prose">
     {{ content }}
   </div>
 
-  <div>
-    <p><span class="share-box">Share:</span> <a href="https://bsky.app/intent/compose?text={{ page.title }} by @aballano.bsky.social {{site.url}}{{page.url}} #godot #gamedev" target="_blank">Bluesky</a>, <a href="http://twitter.com/share?text={{ page.title }} by @aballano&url={{site.url}}{{page.url}}" target="_blank">Twitter</a>, <a href="https://www.facebook.com/sharer.php?u={{site.url}}{{page.url}}" target="_blank">Facebook</a></p>
+  <div class="article-foot">
+    <div class="share-row">
+      <span class="share-label">share //</span>
+      {% assign bsky_text = page.title | append: " by @aballano.bsky.social " | append: site.url | append: page.url %}
+      {% if page.categories contains "Gamedev" %}
+        {% assign bsky_text = bsky_text | append: " #godot #gamedev" %}
+      {% endif %}
+      <a href="https://bsky.app/intent/compose?text={{ bsky_text | uri_escape }}" target="_blank" rel="noopener">bluesky ↗</a>
+      <a href="https://twitter.com/intent/tweet?text={{ page.title | uri_escape }}&url={{ site.url | append: page.url | uri_escape }}" target="_blank" rel="noopener">x/twitter ↗</a>
+    </div>
+
+    <nav class="post-nav" aria-label="Adjacent notes">
+      {% if page.previous.url %}
+        <a class="post-nav-item" href="{{ site.baseurl }}{{ page.previous.url }}">
+          <span class="post-nav-dir">← older</span>
+          <span class="post-nav-title">{{ page.previous.title }}</span>
+        </a>
+      {% else %}
+        <span></span>
+      {% endif %}
+      {% if page.next.url %}
+        <a class="post-nav-item next" href="{{ site.baseurl }}{{ page.next.url }}">
+          <span class="post-nav-dir">newer →</span>
+          <span class="post-nav-title">{{ page.next.title }}</span>
+        </a>
+      {% endif %}
+    </nav>
   </div>
-
-  <!--<div class="date">
-    Written on {{ page.date | date: "%B %e, %Y" }}
-  </div>-->
-
-  {% include disqus.html %}
 </article>

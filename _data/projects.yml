@@ -1,0 +1,70 @@
+# Personal workbench shelf items.
+# Add, edit, or remove entries here—the homepage updates automatically.
+#
+# Fields:
+#   title:       Project name
+#   category:    local-llm | games | tools
+#   status:      active | playable | using daily | experiment | paused | shelved
+#   dot:         emerald | cyan | amber | idle (optional, defaults from status)
+#   pulse:       true | false (optional subtle pulse on status dot)
+#   summary:     One-line human description
+#   stat:        Optional short highlight line (HTML-safe plain text)
+#   tags:        List of short stack/topic tags
+#   link_url:    Optional external or internal URL (leave blank for private tools)
+#   link_label:  Optional link text (e.g. "play on itch.io →")
+#   private:     true | false (shows "private · ask for source" badge when true)
+#   meta:        Short year or note on the bottom-right (e.g. "2025", "2024–", "example")
+
+- title: Water Drinking Incremental
+  category: games
+  status: playable
+  dot: emerald
+  summary: Tiny JS incremental game made for a 2-month game jam.
+  stat: "~9.3k views · 6.8k browser plays on itch.io"
+  tags:
+    - javascript
+    - html5
+    - jam
+  link_url: https://aballano.itch.io/water-drinking-incremental
+  link_label: "play on itch.io →"
+  meta: "2025"
+
+- title: Local LLM Bench & Scripts
+  category: local-llm
+  status: active
+  dot: cyan
+  pulse: true
+  summary: Quantization experiments, evals, and helper scripts for running models locally.
+  tags:
+    - python
+    - llama.cpp
+    - gguf
+    - evals
+  private: true
+  meta: example
+
+- title: Personal Dev Utilities
+  category: tools
+  status: using daily
+  dot: emerald
+  summary: Small Linux & Android tools built for my own workflow. Ping me if you want the code.
+  tags:
+    - kotlin
+    - bash
+    - linux
+    - android
+  private: true
+  meta: example
+
+- title: Untitled 2D Godot Game
+  category: games
+  status: paused
+  dot: amber
+  summary: Bringing Android architecture habits to a 2D Godot project.
+  tags:
+    - godot
+    - gdscript
+    - 2d
+  link_url: /hello-game-dev/
+  link_label: "read the devlogs →"
+  meta: "2024–"
