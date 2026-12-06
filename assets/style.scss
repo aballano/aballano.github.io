@@ -66,7 +66,7 @@ html {
 
 body {
   margin: 0;
-  padding: 28px 16px 48px;
+  padding: 24px clamp(12px, 3vw, 32px) 48px;
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
@@ -92,7 +92,7 @@ img {
 
 /* ---------- outer shell ---------- */
 .site-shell {
-  max-width: 780px;
+  max-width: 1120px;
   margin: 0 auto;
   background: var(--bg);
   border: 1px solid var(--line);
@@ -227,7 +227,7 @@ img {
 .ident p {
   margin: 0;
   color: var(--muted);
-  max-width: 48ch;
+  max-width: 60ch;
 }
 
 .ident p strong {
@@ -356,8 +356,8 @@ a.sec-meta:hover {
 /* ---------- project grid ---------- */
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
 }
 
 .card {
@@ -615,7 +615,7 @@ a.sec-meta:hover {
   font-size: 15px;
   line-height: 1.72;
   color: var(--text);
-  max-width: 68ch;
+  max-width: 72ch;
 }
 
 .prose > *:first-child { margin-top: 0; }

@@ -39,8 +39,8 @@ layout: default
       {% if page.categories contains "Gamedev" %}
         {% assign bsky_text = bsky_text | append: " #godot #gamedev" %}
       {% endif %}
+      <a href="https://x.com/intent/tweet?text={{ page.title | uri_escape }}&url={{ site.url | append: page.url | uri_escape }}" target="_blank" rel="noopener">x ↗</a>
       <a href="https://bsky.app/intent/compose?text={{ bsky_text | uri_escape }}" target="_blank" rel="noopener">bluesky ↗</a>
-      <a href="https://twitter.com/intent/tweet?text={{ page.title | uri_escape }}&url={{ site.url | append: page.url | uri_escape }}" target="_blank" rel="noopener">x/twitter ↗</a>
     </div>
 
     <nav class="post-nav" aria-label="Adjacent notes">

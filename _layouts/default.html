@@ -62,6 +62,7 @@
         <span>© {{ 'now' | date: '%Y' }} {{ site.author | downcase }}</span>
         <nav aria-label="Elsewhere">
           {% if site.footer-links.github %}<a href="https://github.com/{{ site.footer-links.github }}" target="_blank" rel="noopener">github</a>{% endif %}
+          {% if site.footer-links.x %}<a href="https://x.com/{{ site.footer-links.x }}" target="_blank" rel="noopener">x</a>{% endif %}
           {% if site.footer-links.bluesky %}<a rel="me noopener" href="https://bsky.app/profile/{{ site.footer-links.bluesky }}" target="_blank">bluesky</a>{% endif %}
           {% if site.footer-links.linkedin %}<a href="https://www.linkedin.com/in/{{ site.footer-links.linkedin }}" target="_blank" rel="noopener">linkedin</a>{% endif %}
           {% if site.footer-links.itchio %}<a href="https://{{ site.footer-links.itchio }}.itch.io" target="_blank" rel="noopener">itch.io</a>{% endif %}

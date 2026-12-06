@@ -15,4 +15,4 @@ Outside of day-job work, I jump between hobbies depending on what catches my int
 
 This site isn't meant to be a regular blog—it's just a public workbench to keep track of projects, experiments, and the occasional note that might help someone else later.
 
-Feel free to reach me on [GitHub](https://github.com/aballano), [Bluesky](https://bsky.app/profile/aballano.bsky.social), or [LinkedIn](https://www.linkedin.com/in/alberto-ballano-94557394).
+Feel free to reach me on [GitHub](https://github.com/aballano), [X](https://x.com/aballano), [Bluesky](https://bsky.app/profile/aballano.bsky.social), or [LinkedIn](https://www.linkedin.com/in/alberto-ballano-94557394).
