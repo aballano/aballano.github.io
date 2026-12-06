@@ -1,19 +1,18 @@
 ---
 layout: page
 title: About
+kicker: about // alberto ballano
 permalink: /about/
 ---
 
-My name is Alberto Ballano, and I've been working as an Android developer since 2011 for different companies (@xing_de, former @47deg, @travelperk, @spotify) and some time as a freelancer for some popular German newspaper apps.
+My name is Alberto Ballano. I've been working as an Android developer since 2011 for companies like XING, 47 Degrees, TravelPerk, and Spotify, plus some freelance time building apps for German newspapers.
 
-Apart from programming I also like gaming a lot, which ended up on getting into the gamedev world a bit with different engines such as old GameMaker, Godot and Unity. 
+Outside of day-job work, I jump between hobbies depending on what catches my interest:
 
-I like experimenting a lot and doing a lot of different small games to try out things or learn new patterns, so I'll try to post some here as well.
+- **Local LLMs:** Running models on my own machines, wiring up workflows, and testing what works locally.
+- **Personal tools:** Small utilities and apps I build for my own setup. Most aren't public by default, but feel free to ping me if you'd like the source for anything listed on the shelf.
+- **Games:** Occasional prototypes and game-jam entries in Godot, Unity, or plain JS.
 
-I've used to write more often about my experiences, learnings and failures in the past, and sometimes it can help someone else get an idea or solve a similar problem, so I'd like to continue doing so. Also, it's quite good for keeping a personal record of projects and ideas!
+This site isn't meant to be a regular blog—it's just a public workbench to keep track of projects, experiments, and the occasional note that might help someone else later.
 
-Hope you like the content, feel free to reach me on social media :)
-
-
-
-Powered using [Reverie](https://github.com/amitmerchant1990/reverie)
+Feel free to reach me on [GitHub](https://github.com/aballano), [X](https://x.com/aballano), [Bluesky](https://bsky.app/profile/aballano.bsky.social), or [LinkedIn](https://www.linkedin.com/in/alberto-ballano-94557394).

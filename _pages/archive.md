@@ -1,33 +1,32 @@
 ---
 layout: page
 permalink: /archive/
-title: Posts Archive
+title: Notes Archive
+kicker: notes // chronological index
 ---
 
+Browse by [categories]({{ site.baseurl }}/categories/) or [search]({{ site.baseurl }}/search/).
 
-<div id="archives">
-  <section id="archive">
-     <h3>Most Recent Posts</h3>
-      {%for post in site.posts %}
-      {% unless post.next %}
-      <ul class="this">
-          {% else %}
-          {% capture month %}{{ post.date | date: '%B %Y' }}{% endcapture %}
-          {% capture nmonth %}{{ post.next.date | date: '%B %Y' }}{% endcapture %}
-          {% capture year %}{{ post.date | date: '%Y' }}{% endcapture %}
-          {% capture nyear %}{{ post.next.date | date: '%Y' }}{% endcapture %}
-          {% if year != nyear %}
-      </ul>
-      <h2 style="text-align:left;">{{ post.date | date: '%Y' }}</h2>
-      <ul class="past">
-          {% endif %}
-          {% if month != nmonth %}
-          <h3 style="text-align:left;">{{ post.date | date: '%B %Y' }}</h3>
-          {% endif %}
-          {% endunless %}
-          <p><b><a href="{{ site.baseurl }}{{ post.url }}">{% if post.title and post.title != "" %}{{post.title}}{% else %}{{post.excerpt |strip_html}}{%endif%}</a></b> - {% if post.date and post.date != "" %}{{ post.date | date: "%e %B %Y" }}{%endif%}</p>
-          {% endfor %}
-      </ul>
-    <h3>Oldest Posts</h3>
-  </section>
+{% assign posts_by_year = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
+{% for year in posts_by_year %}
+<div class="archive-year">
+  <h2 class="archive-year-head">{{ year.name }} // {{ year.items.size }}</h2>
+  <div class="track">
+    <ul class="notes">
+      {% for post in year.items %}
+      <li>
+        <a href="{{ site.baseurl }}{{ post.url }}">
+          <span class="y">{{ post.date | date: "%m-%d" }}</span>
+          <span>
+            <span class="t">{{ post.title }}</span>
+            {% if post.categories and post.categories.size > 0 %}
+              <span class="k">{{ post.categories | join: " · " | downcase }}</span>
+            {% endif %}
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
 </div>
+{% endfor %}

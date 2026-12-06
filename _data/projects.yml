@@ -1,0 +1,100 @@
+# Personal workbench shelf items.
+# Add, edit, or remove entries here—the homepage updates automatically.
+#
+# Fields:
+#   title:       Project name
+#   category:    local-llm | games | tools
+#   status:      active | playable | using daily | experiment | paused | shelved
+#   dot:         emerald | cyan | amber | idle (optional, defaults from status)
+#   pulse:       true | false (optional subtle pulse on status dot)
+#   summary:     One-line human description
+#   stat:        Optional short highlight line (HTML-safe plain text)
+#   tags:        List of short stack/topic tags
+#   link_url:    Optional external or internal URL (leave blank for private tools)
+#   link_label:  Optional link text (e.g. "play on itch.io →")
+#   private:     true | false (shows "private · ask for source" badge when true)
+#   meta:        Short year or note on the bottom-right (e.g. "2025", "2024–")
+
+- title: Local LLM Workbench
+  category: local-llm
+  status: active
+  dot: cyan
+  pulse: true
+  summary: "Local inference, evals, and Obsidian/SQLite MCP memory on an RX 6800 XT (16 GB VRAM, 48 GB RAM). Runs Qwen4-35B-A3B GSQ Q2_K_XL (llama.cpp Vulkan, 128K q4_0 KV, MTP, CPU vision, 0 spill) and Inkling 2 Mini Cyber IQ3_S (Strata HIP RDNA2, 128K fp8 KV, DFlash2) behind llama-swap."
+  stat: "Qwen4: 755/73 tok/s (4K) · 231/72 (32K) | Inkling 2 Mini: 422/53 tok/s (4K) · 222/38 (32K)"
+  tags:
+    - llama.cpp
+    - strata
+    - qwen4
+    - inkling-2
+    - rx-6800-xt
+    - mcp
+  private: true
+  meta: "2026"
+
+- title: Water Drinking Incremental
+  category: games
+  status: playable
+  dot: emerald
+  summary: Incremental game originally prototyped in JS for a 2-month game jam and migrated to Godot.
+  stat: "~9.3k views · 6.8k browser plays on itch.io"
+  tags:
+    - godot
+    - gdscript
+    - html5
+    - jam
+  link_url: https://aballano.itch.io/water-drinking-incremental
+  link_label: "play on itch.io →"
+  meta: "2025"
+
+- title: Time Tracker
+  category: tools
+  status: using daily
+  dot: emerald
+  summary: Local-first workday timer for the terminal, Linux tray, and macOS menu bar with daily, weekly, and monthly totals—built in Bend 2 for fun (with proofs) plus a Kotlin desktop tray.
+  tags:
+    - bend-2
+    - c
+    - kotlin
+    - cli
+    - local-first
+  private: true
+  meta: "2026"
+
+- title: Cardea — Pocket Security
+  category: tools
+  status: experiment
+  dot: cyan
+  summary: Experimental Android security workbench for authorized LAN, host, Wi-Fi, and BLE checks with hold-to-run consent and an Instrument Deck UI.
+  tags:
+    - kotlin
+    - compose
+    - android
+    - nethunter
+  private: true
+  meta: "2026"
+
+- title: MTG Commander Optimizer
+  category: tools
+  status: experiment
+  dot: cyan
+  summary: "Deterministic Magic: The Gathering Commander deck analyzer and optimizer using probability and simulation instead of runtime LLMs."
+  tags:
+    - mtg
+    - simulation
+    - optimizer
+  private: true
+  meta: "2026"
+
+- title: Untitled 2D Godot Game
+  category: games
+  status: paused
+  dot: amber
+  summary: Bringing Android architecture habits to a 2D Godot project.
+  tags:
+    - godot
+    - gdscript
+    - 2d
+  link_url: /hello-game-dev/
+  link_label: "read the devlogs →"
+  meta: "2024–"

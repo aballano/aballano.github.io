@@ -2,48 +2,178 @@
 layout: default
 ---
 
-<div class="posts">
-  {% for post in paginator.posts %}
-    <article class="post">
-      <a href="{{ site.baseurl }}{{ post.url }}">
-        <h1>{{ post.title }}</h1>
+{% assign projects = site.data.projects %}
+{% assign llm_count = 0 %}
+{% assign games_count = 0 %}
+{% assign tools_count = 0 %}
+{% for item in projects %}
+  {% if item.category == 'local-llm' %}{% assign llm_count = llm_count | plus: 1 %}{% endif %}
+  {% if item.category == 'games' %}{% assign games_count = games_count | plus: 1 %}{% endif %}
+  {% if item.category == 'tools' %}{% assign tools_count = tools_count | plus: 1 %}{% endif %}
+{% endfor %}
 
-        <div>
-          <p class="post_date">{{ post.date | date: "%B %e, %Y" }}</p>
-        </div>
-      </a>
-      <div class="entry">
-        {{ post.excerpt }}
-      </div>
-
-      <a href="{{ site.baseurl }}{{ post.url }}" class="read-more">Read More</a>
-    </article>
-  {% endfor %}
-
-  <!-- pagination -->
-  {% if paginator.total_pages > 1 %}
-  <div class="pagination">
-    {% if paginator.previous_page %}
-      <a href="{{ paginator.previous_page_path | prepend: site.baseurl | replace: '//', '/' }}">&laquo; Prev</a>
-    {% else %}
-      <span>&laquo; Prev</span>
-    {% endif %}
-
-    {% for page in (1..paginator.total_pages) %}
-      {% if page == paginator.page %}
-        <span class="webjeda">{{ page }}</span>
-      {% elsif page == 1 %}
-        <a href="{{ '/' | prepend: site.baseurl | replace: '//', '/' }}">{{ page }}</a>
-      {% else %}
-        <a href="{{ site.paginate_path | prepend: site.baseurl | replace: '//', '/' | replace: ':num', page }}">{{ page }}</a>
-      {% endif %}
-    {% endfor %}
-
-    {% if paginator.next_page %}
-      <a href="{{ paginator.next_page_path | prepend: site.baseurl | replace: '//', '/' }}">Next &raquo;</a>
-    {% else %}
-      <span>Next &raquo;</span>
-    {% endif %}
+<div class="ident" id="about">
+  <div>
+    <p class="kicker">// lab notebook · est. 2011</p>
+    <h1>{{ site.author }}</h1>
+    <p><strong>Android &amp; Kotlin engineer since 2011</strong>, with stints at Spotify, TravelPerk, 47&nbsp;Degrees and XING. On the side I tinker with local LLMs, build small personal tools, and occasionally make games in Godot.</p>
   </div>
-  {% endif %}
+  <div class="spec" aria-label="Quick facts">
+    <dl>
+      <dt>role</dt><dd>android / kotlin</dd>
+      <dt>since</dt><dd>2011</dd>
+      <dt>bench</dt><dd>llm · tools · godot</dd>
+      <dt>status</dt><dd class="live"><span class="dot emerald pulse"></span>tinkering</dd>
+    </dl>
+  </div>
 </div>
+
+<section class="block" id="shelf">
+  <div class="sec-head">
+    <h2 class="sec-title"><span class="idx">01</span><span class="sl">//</span>SHELF</h2>
+    <span class="sec-meta" id="shelfCount">{{ projects.size }} / {{ projects.size }} items</span>
+  </div>
+
+  <div class="chips" role="group" aria-label="Filter projects">
+    <button class="chip" type="button" data-filter="all" aria-pressed="true">all<span class="n">{{ projects.size }}</span></button>
+    <button class="chip" type="button" data-filter="local-llm" aria-pressed="false">local-llm<span class="n">{{ llm_count }}</span></button>
+    <button class="chip" type="button" data-filter="games" aria-pressed="false">games<span class="n">{{ games_count }}</span></button>
+    <button class="chip" type="button" data-filter="tools" aria-pressed="false">tools<span class="n">{{ tools_count }}</span></button>
+  </div>
+
+  <div class="grid" id="grid">
+    {% for item in projects %}
+      {% if item.dot %}
+        {% assign dot_color = item.dot %}
+      {% elsif item.status == 'paused' %}
+        {% assign dot_color = 'amber' %}
+      {% elsif item.status == 'shelved' %}
+        {% assign dot_color = 'idle' %}
+      {% elsif item.status == 'active' or item.status == 'experiment' %}
+        {% assign dot_color = 'cyan' %}
+      {% else %}
+        {% assign dot_color = 'emerald' %}
+      {% endif %}
+      <article class="card" data-cat="{{ item.category | escape }}">
+        <div class="card-top">
+          <span class="status"><span class="dot {{ dot_color | escape }}{% if item.pulse %} pulse{% endif %}"></span>{{ item.status | escape }}</span>
+          <span class="cat">{{ item.category | escape }}</span>
+        </div>
+        <h3>{{ item.title | escape }}</h3>
+        <p>{{ item.summary | escape }}</p>
+        {% if item.stat %}
+          <div class="stat">{{ item.stat | escape }}</div>
+        {% endif %}
+        {% if item.tags and item.tags.size > 0 %}
+          <div class="tags">
+            {% for tag in item.tags %}
+              <span class="tag">{{ tag | escape }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <div class="card-foot">
+          {% if item.link_url %}
+            {% assign link_prefix = item.link_url | slice: 0, 1 %}
+            {% if link_prefix == '/' %}
+              <a href="{{ site.baseurl }}{{ item.link_url | escape }}">{{ item.link_label | default: "read more →" | escape }}</a>
+            {% elsif item.link_url contains 'https://' or item.link_url contains 'http://' %}
+              <a href="{{ item.link_url | escape }}" target="_blank" rel="noopener">{{ item.link_label | default: "open ↗" | escape }}</a>
+            {% endif %}
+          {% elsif item.private %}
+            <span class="badge-private">● private · ask for source</span>
+          {% else %}
+            <span class="ex">personal log</span>
+          {% endif %}
+          {% if item.meta %}<span class="ex">{{ item.meta | escape }}</span>{% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+  <div class="empty" id="empty">no items match this filter</div>
+</section>
+
+{% assign gamedev_posts = "" | split: "" %}
+{% assign android_posts = "" | split: "" %}
+{% for post in site.posts %}
+  {% if post.categories contains "Gamedev" %}
+    {% assign gamedev_posts = gamedev_posts | push: post %}
+  {% else %}
+    {% assign android_posts = android_posts | push: post %}
+  {% endif %}
+{% endfor %}
+
+<section class="block" id="notes">
+  <div class="sec-head">
+    <h2 class="sec-title"><span class="idx">02</span><span class="sl">//</span>NOTES</h2>
+    <a class="sec-meta" href="{{ site.baseurl }}/archive/">all {{ site.posts.size }} entries →</a>
+  </div>
+
+  <div class="tracks">
+    <div class="track">
+      <div class="track-head">
+        <span class="name"><span class="dot amber"></span>gamedev</span>
+        <span>{{ gamedev_posts.size }} entries</span>
+      </div>
+      <ul class="notes">
+        {% for post in gamedev_posts %}
+          <li>
+            <a href="{{ site.baseurl }}{{ post.url }}">
+              <span class="y">{{ post.date | date: "%Y" }}</span>
+              <span>
+                <span class="t">{{ post.title }}</span>
+                <span class="k">{{ post.categories | slice: 0, 2 | join: " · " | downcase }}</span>
+              </span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="track">
+      <div class="track-head">
+        <span class="name"><span class="dot cyan"></span>kotlin &amp; android</span>
+        <span>{{ android_posts.size }} entries</span>
+      </div>
+      <ul class="notes">
+        {% for post in android_posts %}
+          <li>
+            <a href="{{ site.baseurl }}{{ post.url }}">
+              <span class="y">{{ post.date | date: "%Y" }}</span>
+              <span>
+                <span class="t">{{ post.title }}</span>
+                <span class="k">{{ post.categories | slice: 0, 2 | join: " · " | downcase }}</span>
+              </span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#grid .card'));
+    var count = document.getElementById('shelfCount');
+    var empty = document.getElementById('empty');
+    if (!chips.length) return;
+
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var f = chip.getAttribute('data-filter');
+        chips.forEach(function (c) {
+          c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+        });
+        var shown = 0;
+        cards.forEach(function (card) {
+          var on = f === 'all' || card.getAttribute('data-cat') === f;
+          card.hidden = !on;
+          if (on) shown++;
+        });
+        if (count) count.textContent = shown + ' / ' + cards.length + ' items';
+        if (empty) empty.style.display = shown ? 'none' : 'block';
+      });
+    });
+  })();
+</script>

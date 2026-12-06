@@ -1,58 +1,102 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en" data-theme="dark">
   <head>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('bench-theme');
+          if (t === 'light' || t === 'dark') {
+            document.documentElement.setAttribute('data-theme', t);
+          }
+        } catch (e) {}
+      })();
+    </script>
     {% include analytics.html %}
     {% include analytics_head.html %}
-    
-    <title>{% if page.title %}{{ page.title }} – {% endif %}{{ site.name }} – {{ site.description }}</title>
+
+    <title>{% if page.title %}{{ page.title }} — {% endif %}{{ site.author }}</title>
     {% seo title=false %}
     {% include meta.html %}
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="{{ site.baseurl }}/assets/style.css" />
-    <link rel="alternate" type="application/rss+xml" title="{{ site.name }} - {{ site.description }}" href="{{ site.baseurl }}/feed.xml" />
-    <link rel="canonical" href="{{ site.url }}{{ page.url }}" />
+    <link rel="alternate" type="application/rss+xml" title="{{ site.author | escape }} — {{ site.description | escape }}" href="{{ site.baseurl }}/feed.xml" />
 
-    <meta name="theme-color" content="#000000">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ site.baseurl }}/images/favicon-32x32.png">
+    <meta name="theme-color" content="#0E1116" id="themeColorMeta">
+    <link rel="icon" href="{{ site.baseurl }}/favicon.ico">
   </head>
 
   <body>
-    <div id="bar"></div>
-    <div class="wrapper-container">
-      <div class="wrapper-masthead">
-        <div class="container">
-          <header class="masthead clearfix">
-            <a href="{{ site.baseurl }}/" class="site-avatar"><img src="{{ site.baseurl }}{{ site.avatar }}" alt="{{ site.title }}" /></a>
+    {% assign nav_section = 'bench' %}
+    {% if page.url == '/about/' %}
+      {% assign nav_section = 'about' %}
+    {% elsif page.url == '/search/' %}
+      {% assign nav_section = 'search' %}
+    {% elsif page.url == '/archive/' or page.url == '/categories/' or page.layout == 'post' %}
+      {% assign nav_section = 'notes' %}
+    {% endif %}
 
-            <div class="site-info">
-              <h1 class="site-name"><a href="{{ site.baseurl }}/">{{ site.name }}</a></h1>
-              <p class="site-description">{{ site.description }}</p> 
-            </div>
+    <div class="site-shell">
+      <header class="topbar">
+        <a class="brand" href="{{ site.baseurl }}/">
+          <span class="prompt">~/</span>aballano.github.io<span class="path">/{{ nav_section }}</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="{{ site.baseurl }}/"{% if nav_section == 'bench' %} class="active"{% endif %}>bench</a>
+          <a href="{{ site.baseurl }}/archive/"{% if nav_section == 'notes' %} class="active"{% endif %}>notes</a>
+          <a href="{{ site.baseurl }}/about/"{% if nav_section == 'about' %} class="active"{% endif %}>about</a>
+          <a href="{{ site.baseurl }}/search/"{% if nav_section == 'search' %} class="active"{% endif %}>search</a>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode">
+            <span class="sw"></span><span class="lbl">dark</span>
+          </button>
+        </nav>
+      </header>
 
-            <nav>
-              <a href="{{ site.baseurl }}/">Home</a>
-              <a href="{{ site.baseurl }}/search">Search</a>
-              <a href="{{ site.baseurl }}/about">About</a>
-              <a href="{{ site.baseurl }}/archive">Archive</a>
-            </nav>
-          </header>
-        </div>
-      </div>
+      <main id="main" role="main" class="main">
+        {{ content }}
+      </main>
 
-      <div class="wrapper-main">
-        <div id="main" role="main" class="container">
-          {{ content }}
-        </div>
-      </div>
-
-      <div class="wrapper-footer">
-        <div class="container">
-          <footer class="footer">
-            {% include svg-icons.html %}
-          </footer>
-        </div>
-      </div>
+      <footer class="footer">
+        <span>© {{ 'now' | date: '%Y' }} {{ site.author | downcase }}</span>
+        <nav aria-label="Elsewhere">
+          {% if site.footer-links.github %}<a href="https://github.com/{{ site.footer-links.github }}" target="_blank" rel="noopener">github</a>{% endif %}
+          {% if site.footer-links.x %}<a href="https://x.com/{{ site.footer-links.x }}" target="_blank" rel="noopener">x</a>{% endif %}
+          {% if site.footer-links.bluesky %}<a rel="me noopener" href="https://bsky.app/profile/{{ site.footer-links.bluesky }}" target="_blank">bluesky</a>{% endif %}
+          {% if site.footer-links.linkedin %}<a href="https://www.linkedin.com/in/{{ site.footer-links.linkedin }}" target="_blank" rel="noopener">linkedin</a>{% endif %}
+          {% if site.footer-links.itchio %}<a href="https://{{ site.footer-links.itchio }}.itch.io" target="_blank" rel="noopener">itch.io</a>{% endif %}
+          {% if site.footer-links.rss %}<a href="{{ site.baseurl }}/feed.xml" target="_blank" rel="noopener">rss</a>{% endif %}
+        </nav>
+      </footer>
     </div>
 
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var toggle = document.getElementById('themeToggle');
+        var meta = document.getElementById('themeColorMeta');
+        if (!toggle) return;
+        var label = toggle.querySelector('.lbl');
+
+        function applyTheme(t, persist) {
+          root.setAttribute('data-theme', t);
+          if (label) label.textContent = t;
+          toggle.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+          if (meta) meta.setAttribute('content', t === 'dark' ? '#0E1116' : '#FAFAF7');
+          if (persist) {
+            try { localStorage.setItem('bench-theme', t); } catch (e) {}
+          }
+        }
+
+        var current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+        applyTheme(current, false);
+
+        toggle.addEventListener('click', function () {
+          var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next, true);
+        });
+      })();
+    </script>
   </body>
 </html>
