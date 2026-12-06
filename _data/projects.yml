@@ -15,31 +15,20 @@
 #   private:     true | false (shows "private · ask for source" badge when true)
 #   meta:        Short year or note on the bottom-right (e.g. "2025", "2024–")
 
-- title: BAIA Lab
+- title: Local LLM Workbench
   category: local-llm
   status: active
   dot: cyan
   pulse: true
-  summary: Local AI companion toolkit on llama.cpp with multi-tier coding/companion evals, zero-pollution Pi extensions, Home Assistant guardrails, and Colab QLoRA fine-tuning.
+  summary: "Local inference, evals, and Obsidian/SQLite MCP memory on an RX 6800 XT (16 GB VRAM, 48 GB RAM). Runs Qwen4-35B-A3B GSQ Q2_K_XL (llama.cpp Vulkan, 128K q4_0 KV, MTP, CPU vision, 0 spill) and Inkling 2 Mini Cyber IQ3_S (Strata HIP RDNA2, 128K fp8 KV, DFlash2) behind llama-swap."
+  stat: "Qwen4: 755/73 tok/s (4K) · 231/72 (32K) | Inkling 2 Mini: 422/53 tok/s (4K) · 222/38 (32K)"
   tags:
     - llama.cpp
-    - python
-    - evals
-    - qlora
-    - pi
-  private: true
-  meta: "2026"
-
-- title: BAIA Brain
-  category: local-llm
-  status: using daily
-  dot: emerald
-  summary: Model-agnostic persistent memory for local and cloud LLMs backed by Obsidian LiveSync, sub-2 ms SQLite FTS5/trigram search, and an MCP server.
-  tags:
+    - strata
+    - qwen4
+    - inkling-2
+    - rx-6800-xt
     - mcp
-    - sqlite
-    - obsidian
-    - couchdb
   private: true
   meta: "2026"
 
@@ -62,12 +51,26 @@
   category: tools
   status: using daily
   dot: emerald
-  summary: Local-first workday timer for the terminal, Linux tray, and macOS menu bar with daily, weekly, and monthly totals.
+  summary: Local-first workday timer for the terminal, Linux tray, and macOS menu bar with daily, weekly, and monthly totals—built in Bend 2 for fun (with proofs) plus a Kotlin desktop tray.
   tags:
+    - bend-2
+    - c
+    - kotlin
     - cli
-    - linux
-    - macos
     - local-first
+  private: true
+  meta: "2026"
+
+- title: Cardea — Pocket Security
+  category: tools
+  status: experiment
+  dot: cyan
+  summary: Experimental Android security workbench for authorized LAN, host, Wi-Fi, and BLE checks with hold-to-run consent and an Instrument Deck UI.
+  tags:
+    - kotlin
+    - compose
+    - android
+    - nethunter
   private: true
   meta: "2026"
 
