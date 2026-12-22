@@ -12,6 +12,7 @@
 #   tags:        List of short stack/topic tags
 #   link_url:    Optional external or internal URL (leave blank for private tools)
 #   link_label:  Optional link text (e.g. "play on itch.io →")
+#   footnote:    Optional footer text when there is no link (shown instead of the private badge)
 #   private:     true | false (shows "private · ask for source" badge when true)
 #   meta:        Short year or note on the bottom-right (e.g. "2025", "2024–")
 
@@ -41,7 +42,7 @@
     - incremental
     - physics
     - pixel-art
-  private: true
+  footnote: "coming to itch.io when done"
   meta: "2026"
 
 - title: Incremental with a Friend (untitled)
@@ -52,7 +53,7 @@
   tags:
     - incremental
     - collab
-  private: true
+  footnote: "coming to itch.io when done"
   meta: "2026"
 
 - title: VoxForge
