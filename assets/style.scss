@@ -18,6 +18,8 @@ html[data-theme="dark"] {
   --emerald: #3FD68F;
   --emerald-glow: rgba(63, 214, 143, 0.65);
   --amber-glow: rgba(242, 180, 65, 0.65);
+  --purple: #A78BFA;
+  --purple-glow: rgba(167, 139, 250, 0.65);
   --cyan: #4CC9E8;
   --cyan-glow: rgba(76, 201, 232, 0.65);
   --rose: #F27E7E;
@@ -45,6 +47,8 @@ html[data-theme="light"] {
   --emerald: #0F8A55;
   --emerald-glow: rgba(15, 138, 85, 0.45);
   --amber-glow: rgba(183, 121, 10, 0.45);
+  --purple: #6D45D6;
+  --purple-glow: rgba(109, 69, 214, 0.45);
   --cyan: #107A94;
   --cyan-glow: rgba(16, 122, 148, 0.45);
   --rose: #B8433F;
@@ -269,6 +273,7 @@ img {
 .dot.emerald { background: var(--emerald); box-shadow: 0 0 6px var(--emerald-glow); }
 .dot.amber { background: var(--amber); box-shadow: 0 0 6px var(--amber-glow); }
 .dot.cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan-glow); }
+.dot.purple { background: var(--purple); box-shadow: 0 0 6px var(--purple-glow); }
 .dot.idle { background: transparent; border: 1px solid var(--faint); }
 
 @keyframes pulse {
