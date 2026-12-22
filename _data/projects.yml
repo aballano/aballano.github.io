@@ -44,14 +44,14 @@
   private: true
   meta: "2026"
 
-- title: Co-op Incremental (untitled)
+- title: Incremental with a Friend (untitled)
   category: games
   status: evolving
   dot: purple
   summary: Incremental game I'm building with a friend. Pre-MVP.
   tags:
     - incremental
-    - co-op
+    - collab
   private: true
   meta: "2026"
 
