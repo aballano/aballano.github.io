@@ -79,6 +79,8 @@ layout: default
             {% elsif item.link_url contains 'https://' or item.link_url contains 'http://' %}
               <a href="{{ item.link_url | escape }}" target="_blank" rel="noopener">{{ item.link_label | default: "open ↗" | escape }}</a>
             {% endif %}
+          {% elsif item.footnote %}
+            <span class="ex">{{ item.footnote | escape }}</span>
           {% elsif item.private %}
             <span class="badge-private">● private · ask for source</span>
           {% else %}

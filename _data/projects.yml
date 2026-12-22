@@ -4,14 +4,15 @@
 # Fields:
 #   title:       Project name
 #   category:    local-llm | games | tools
-#   status:      active | playable | using daily | experiment | paused | shelved
-#   dot:         emerald | cyan | amber | idle (optional, defaults from status)
+#   status:      active | evolving | playable | using daily | experiment | paused | shelved
+#   dot:         emerald | cyan | amber | purple | idle (optional, defaults from status)
 #   pulse:       true | false (optional subtle pulse on status dot)
 #   summary:     One-line human description
 #   stat:        Optional short highlight line (HTML-safe plain text)
 #   tags:        List of short stack/topic tags
 #   link_url:    Optional external or internal URL (leave blank for private tools)
 #   link_label:  Optional link text (e.g. "play on itch.io →")
+#   footnote:    Optional footer text when there is no link (shown instead of the private badge)
 #   private:     true | false (shows "private · ask for source" badge when true)
 #   meta:        Short year or note on the bottom-right (e.g. "2025", "2024–")
 
@@ -20,15 +21,61 @@
   status: active
   dot: cyan
   pulse: true
-  summary: "Local inference, evals, and Obsidian/SQLite MCP memory on an RX 6800 XT (16 GB VRAM, 48 GB RAM). Runs Qwen4-35B-A3B GSQ Q2_K_XL (llama.cpp Vulkan, 128K q4_0 KV, MTP, CPU vision, 0 spill) and Inkling 2 Mini Cyber IQ3_S (Strata HIP RDNA2, 128K fp8 KV, DFlash2) behind llama-swap."
-  stat: "Qwen4: 755/73 tok/s (4K) · 231/72 (32K) | Inkling 2 Mini: 422/53 tok/s (4K) · 222/38 (32K)"
+  summary: "Testing Mistral 5 Nano (95B-A7B) on an RX 6800 XT with 16 GB VRAM. It scored 95/100 on my code benchmark."
   tags:
     - llama.cpp
     - strata
-    - qwen4
-    - inkling-2
+    - mistral-5-nano
     - rx-6800-xt
     - mcp
+  private: true
+  meta: "2026"
+
+- title: Roguelike Incremental (untitled)
+  category: games
+  status: evolving
+  dot: purple
+  summary: Roguelike incremental with physics and hand-made sprites. Past MVP and still growing.
+  tags:
+    - godot
+    - roguelike
+    - incremental
+    - physics
+    - pixel-art
+  footnote: "coming to itch.io when done"
+  meta: "2026"
+
+- title: Incremental with a Friend (untitled)
+  category: games
+  status: evolving
+  dot: purple
+  summary: Incremental game I'm building with a friend. Pre-MVP.
+  tags:
+    - incremental
+    - collab
+  footnote: "coming to itch.io when done"
+  meta: "2026"
+
+- title: VoxForge
+  category: tools
+  status: experiment
+  dot: cyan
+  summary: D&D voice modulator and voice clone studio. Turns clips into monsters, clones a friend's voice, and runs a hotkey soundboard in the browser or a local Python studio.
+  tags:
+    - typescript
+    - python
+    - audio
+    - voice-clone
+  private: true
+  meta: "2026"
+
+- title: FaceForge
+  category: tools
+  status: experiment
+  dot: cyan
+  summary: Experimental face tool, companion to VoxForge.
+  tags:
+    - experiment
   private: true
   meta: "2026"
 
@@ -63,8 +110,8 @@
 
 - title: Cardea — Pocket Security
   category: tools
-  status: experiment
-  dot: cyan
+  status: paused
+  dot: amber
   summary: Experimental Android security workbench for authorized LAN, host, Wi-Fi, and BLE checks with hold-to-run consent and an Instrument Deck UI.
   tags:
     - kotlin
@@ -76,8 +123,8 @@
 
 - title: MTG Commander Optimizer
   category: tools
-  status: experiment
-  dot: cyan
+  status: paused
+  dot: amber
   summary: "Deterministic Magic: The Gathering Commander deck analyzer and optimizer using probability and simulation instead of runtime LLMs."
   tags:
     - mtg
