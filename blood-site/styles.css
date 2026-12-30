@@ -984,3 +984,13 @@ a.sec-meta:hover {
   .theme-toggle .lbl { display: none; }
   .ident h1 { font-size: 24px; }
 }
+
+/* Only show the control that switches away from the current theme. */
+html:not([data-theme="light"]) .theme-toggle[data-bw-value="dark"],
+html[data-theme="light"] .theme-toggle[data-bw-value="light"] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .topbar, .footer, .footer nav { flex-wrap: wrap; }
+}

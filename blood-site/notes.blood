@@ -1,0 +1,174 @@
+namespace aballano_site
+
+@derive(std.Json)
+priv struct Page {
+    route: str
+    title: str
+    section: str
+    kicker: str
+    html: str
+    description: str
+    day: str
+    updated: str
+    tags: Vec<str>
+    minutes: u64
+    tweet: str
+    bluesky: str
+}
+
+priv fn matches(post: Page, group: str, kind: str) -> bool {
+    if kind == "year" { return post.day.starts_with(group) }
+    let tag = if kind == "track" { "gamedev" } else { group }
+    for t in post.tags {
+        if t == tag { return group != "kotlin & android" }
+    }
+    kind == "track" && group == "kotlin & android"
+}
+
+priv fn count_posts(posts: Vec<Page>, group: str, kind: str) -> u64 {
+    let count = 0u64
+    for post in posts {
+        if matches(post, group, kind) { count += 1u64 }
+    }
+    count
+}
+
+priv fn draw_track(posts: Vec<Page>, group: str, kind: str, mut v: web.View<()>) {
+    let count = count_posts(posts, group, kind)
+    if kind == "year" {
+        v.h2(class: "archive-year-head") { v => v.text("${group} // ${count}") }
+    }
+    v.div(class: "track") { v =>
+        if kind != "year" {
+            v.div(class: "track-head") { v =>
+                v.span(class: "name") { v =>
+                    if kind == "track" {
+                        v.leaf("span", class: if group == "gamedev" { "dot amber" } else { "dot cyan" })
+                    }
+                    v.text(group)
+                }
+                v.span { v => v.text(if count == 1u64 { "1 entry" } else { "${count} entries" }) }
+            }
+        }
+        v.el("ul", class: "notes") { v =>
+            for post in posts {
+                if !matches(post, group, kind) { continue }
+                v.el("li") { v =>
+                    v.link(post.route) { v =>
+                        v.span(class: "y") { v =>
+                            if kind == "year" { v.text(post.day[5..10]) } else { v.text(post.day[0..4]) }
+                        }
+                        v.span { v =>
+                            v.span(class: "t") { v => v.text(post.title) }
+                            if kind != "topic" {
+                                v.span(class: "k") { v =>
+                                    for i in 0..post.tags.len() {
+                                        if kind == "track" && i == 2u64 { break }
+                                        if i > 0u64 { v.text(" · ") }
+                                        v.text(post.tags[i])
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn draw_notes(posts: Vec<Page>, mut v: web.View<()>) {
+    v.section(class: "block", id: "notes") { v =>
+        v.div(class: "sec-head") { v =>
+            v.h2(class: "sec-title") { v =>
+                v.span(class: "idx") { v => v.text("02") }
+                v.span(class: "sl") { v => v.text("//") }
+                v.text("NOTES")
+            }
+            v.link("/archive/", class: "sec-meta") { v => v.text("all ${posts.len()} entries →") }
+        }
+        v.div(class: "tracks") { v =>
+            draw_track(posts, "gamedev", "track", mut v)
+            draw_track(posts, "kotlin & android", "track", mut v)
+        }
+    }
+}
+
+priv fn slug(topic: str) -> str { topic.replace(" ", "-") }
+
+priv fn draw_topics(content: Content, mut v: web.View<()>) {
+    v.div(class: "tags") { v =>
+        for topic in content.topics {
+            let count = count_posts(content.posts, topic, "topic")
+            v.link("#${slug(topic)}", class: "tag tag-link") { v => v.text("${topic} (${count})") }
+        }
+    }
+    for topic in content.topics {
+        v.div(class: "cat-group", id: slug(topic)) { v =>
+            draw_track(content.posts, topic, "topic", mut v)
+        }
+    }
+}
+
+priv fn adjacent(post: Page, newer: bool, mut v: web.View<()>) {
+    v.link(post.route, class: if newer { "post-nav-item next" } else { "post-nav-item" }) { v =>
+        v.span(class: "post-nav-dir") { v => v.text(if newer { "newer →" } else { "← older" }) }
+        v.span(class: "post-nav-title") { v => v.text(post.title) }
+    }
+}
+
+priv fn draw_post_footer(page: Page, posts: Vec<Page>, mut v: web.View<()>) {
+    v.div(class: "article-foot") { v =>
+        v.div(class: "share-row") { v =>
+            v.span(class: "share-label") { v => v.text("share //") }
+            external_link(page.tweet, "x ↗", mut v)
+            external_link(page.bluesky, "bluesky ↗", mut v)
+        }
+        v.nav(class: "post-nav") { v =>
+            v.attr("aria-label", "Adjacent notes")
+            for i in 0..posts.len() {
+                if posts[i].route != page.route { continue }
+                if i + 1u64 < posts.len() { adjacent(posts[i + 1u64], false, mut v) }
+                else { v.leaf("span") }
+                if i > 0u64 { adjacent(posts[i - 1u64], true, mut v) }
+            }
+        }
+    }
+}
+
+priv fn draw_article(page: Page, content: Content, mut v: web.View<()>) {
+    let post = !page.day.is_empty()
+    v.el("article", class: "article-wrap") { v =>
+        v.header(class: "article-head") { v =>
+            if post { v.link("/archive/", class: "back-link") { v => v.text("← all notes") } }
+            else { v.p(class: "kicker") { v => v.text("// ${page.kicker}") } }
+            v.h1 { v => v.text(page.title) }
+            if post {
+                v.div(class: "article-meta") { v =>
+                    v.el("time") { v =>
+                        v.attr("datetime", page.day)
+                        v.text(page.day)
+                    }
+                    v.span { v => v.text("· ${page.minutes} min read") }
+                    if !page.updated.is_empty() { v.span { v => v.text("· updated ${page.updated}") } }
+                }
+                v.div(class: "tags article-tags") { v =>
+                    for tag in page.tags {
+                        v.link("/categories/#${slug(tag)}", class: "tag tag-link") { v => v.text(tag) }
+                    }
+                }
+            }
+        }
+        v.div(class: "prose") { v =>
+            // Only repository Markdown may supply HTML, including the embedded GitHub Gists.
+            v.html(web.Html.trusted(page.html))
+            if page.route == "/archive/" {
+                for year in content.years {
+                    v.div(class: "archive-year") { v => draw_track(content.posts, year, "year", mut v) }
+                }
+            }
+            if page.route == "/categories/" { draw_topics(content, mut v) }
+        }
+        if post { draw_post_footer(page, content.posts, mut v) }
+    }
+}

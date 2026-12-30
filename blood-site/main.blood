@@ -3,25 +3,34 @@ namespace aballano_site
 priv fn draw_theme_button(value: str, label: str, mut v: web.View<()>) {
     v.el("button", class: "theme-toggle") { v =>
         v.attr("type", "button")
-        v.attr("aria-label", "Use ${label} theme")
+        v.attr("aria-label", "Use ${value} theme")
         v.tap(.DocAttr { name: "data-theme", value: value.clone(), remember: true })
         v.leaf("span", class: "sw")
         v.span(class: "lbl") { v => v.text(label) }
     }
 }
 
-priv fn draw_header(mut v: web.View<()>) {
+priv fn nav_link(section: str, label: str, url: str, mut v: web.View<()>) {
+    v.link(url, class: if section == label { "active" } else { "" }) { v =>
+        if section == label { v.attr("aria-current", "page") }
+        v.text(label)
+    }
+}
+
+priv fn draw_header(section: str, mut v: web.View<()>) {
     v.header(class: "topbar") { v =>
         v.link("/", class: "brand") { v =>
             v.span(class: "prompt") { v => v.text("~/") }
             v.text("aballano.github.io")
-            v.span(class: "path") { v => v.text("/bench") }
+            v.span(class: "path") { v => v.text("/${section}") }
         }
         v.nav(class: "nav") { v =>
             v.attr("aria-label", "Main")
-            v.link("/", class: "active") { v => v.text("bench") }
-            draw_theme_button("dark", "dark", mut v)
-            draw_theme_button("light", "light", mut v)
+            nav_link(section, "bench", "/", mut v)
+            nav_link(section, "notes", "/archive/", mut v)
+            nav_link(section, "about", "/about/", mut v)
+            draw_theme_button("dark", "light", mut v)
+            draw_theme_button("light", "dark", mut v)
         }
     }
 }
@@ -56,40 +65,80 @@ priv fn draw_identity(mut v: web.View<()>) {
 }
 
 @derive(std.Json)
-priv struct Content { projects: Vec<Project> }
+priv struct Link {
+    label: str
+    url: str
+}
 
-priv fn draw_footer(mut v: web.View<()>) {
+@derive(std.Json)
+priv struct Content {
+    projects: Vec<Project>
+    posts: Vec<Page>
+    pages: Vec<Page>
+    topics: Vec<str>
+    years: Vec<str>
+    year: str
+    links: Vec<Link>
+    origin: str
+    avatar: str
+}
+
+priv fn external_link(url: str, label: str, mut v: web.View<()>) {
+    v.link(url) { v =>
+        v.attr("target", "_blank")
+        v.attr("rel", if label == "bluesky" { "me noopener" } else { "noopener" })
+        v.text(label)
+    }
+}
+
+priv fn draw_footer(content: Content, mut v: web.View<()>) {
     v.footer(class: "footer") { v =>
-        v.span { v => v.text("Blood static-site prototype · not deployed") }
+        v.span { v => v.text("© ${content.year} alberto ballano") }
+        v.nav { v =>
+            v.attr("aria-label", "Elsewhere")
+            for link in content.links { external_link(link.url, link.label, mut v) }
+        }
     }
 }
 
 priv fn theme_boot() -> str {
-    "(function(){try{var t=localStorage.getItem('bw:data-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})()"
+    "(function(){try{var t=localStorage.getItem('bw:data-theme')||localStorage.getItem('bench-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})()"
 }
 
-priv fn add_home_page(mut site: web.build.Site, css_url: str, canonical: str, content: Content) {
+priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Content) {
     let more: Vec<web.Head.Tag> = []
     more.push(web.Head.Tag { kind: "script", attrs: [], body: theme_boot() })
-    more.push(web.Head.Tag.script("/shelf.js"))
+    if page.route == "/" { more.push(web.Head.Tag.script("/shelf.js")) }
+    let canonical = site.canonical(page.route)
+    let title = if page.route == "/" { page.title.clone() } else { "${page.title} — Alberto Ballano" }
     let head = web.Head {
-        title: "Alberto Ballano",
-        description: "Personal workbench for local LLM experiments, tools, games, and occasional notes.",
+        title,
+        description: page.description,
+        noindex: page.route == "/404.html",
+        social: web.Social {
+            card: .Summary, site_name: "Alberto Ballano", image: content.avatar.clone(),
+            og_type: if page.day.is_empty() { "website" } else { "article" },
+        },
         canonical,
         color_scheme: "dark light",
         theme_color: "#0E1116",
-        styles: [css_url.clone()],
+        styles: ["https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap", css_url.clone()],
         icons: web.Icons { ico: "/favicon.ico" },
         more: move more,
     }
-    site.add_page("/", head) { v =>
+    site.add_page(page.route, head) { v =>
         v.div(class: "site-shell") { v =>
-            draw_header(mut v)
+            draw_header(page.section, mut v)
             v.main(class: "main", id: "main") { v =>
-                draw_identity(mut v)
-                draw_shelf(content.projects, mut v)
+                if page.route == "/" {
+                    draw_identity(mut v)
+                    draw_shelf(content.projects, mut v)
+                    draw_notes(content.posts, mut v)
+                } else {
+                    draw_article(page, content, mut v)
+                }
             }
-            draw_footer(mut v)
+            draw_footer(content, mut v)
         }
     }
 }
@@ -97,20 +146,19 @@ priv fn add_home_page(mut site: web.build.Site, css_url: str, canonical: str, co
 priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
     let site = web.build.Site.new("target/dist")
     site.clean = true
-    site.origin = "https://aballano.github.io"
-    site.public_dir = "public"
+    site.public_dir = "target/public"
     site.tap_file = "runtime/blood-tap.min.js"
     site.runtime_file = ""
 
     let css_url = site.add_asset("styles.css", "styles.css")?
-    let canonical = site.canonical("/")
     let data = std.sys.Fs.read_text("target/content.json")?
     let .Ok(content) = try { std.json.decode<Content>(data)? } else {
         std.sys.Stdio.eprintln("Invalid target/content.json. Run prepare.py first.")
         return false
     }
-    add_home_page(mut site, css_url, canonical, content)
-    site.add_raw("llms.txt", "# Alberto Ballano\n\nBlood static-site prototype.\n")
+    site.origin = content.origin.clone()
+    for page in content.pages { add_page(mut site, css_url, page, content) }
+    for post in content.posts { add_page(mut site, css_url, post, content) }
 
     let rep = site.build()?
     std.sys.Stdio.write_out(rep.format_table())?
