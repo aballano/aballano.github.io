@@ -1,0 +1,72 @@
+namespace aballano_site
+
+priv fn token_class(tone: syntax.Tone) -> str {
+    match tone {
+        .Keyword => "k",
+        .StringLit => "s",
+        .Comment => "c",
+        .Type => "kt",
+        .Number => "m",
+        .Function => "nf",
+        .Operator => "o",
+        .Constant => "kc",
+        _ => "",
+    }
+}
+
+priv fn kotlin(code: str, mut out: std.text.Builder) {
+    let lexer = syntax.start("kotlin")
+    let spans: Vec<syntax.Span> = []
+    let lines = code.split("\n")
+    for i in 0..lines.len() {
+        if i > 0u64 { out.push_str("\n") }
+        let line = lines[i]
+        spans.clear()
+        syntax.lex_line(mut lexer, line, mut spans)
+        for span in spans {
+            let cls = token_class(span.tone)
+            let token = html.escape_text(line[span.start..span.end].clone())
+            if cls.is_empty() { out.push_str(token) }
+            else { out.push_str("<span class=\"${cls}\">${token}</span>") }
+        }
+    }
+}
+
+priv fn markdown(body: str) -> str {
+    // Repository posts contain trusted Gist embeds. GFM's tag filter strips scripts.
+    let opts = md.Options { flavor: .CommonMark, unsafe_html: true, heading_ids: true }
+    let source = body.replace("{{ site.baseurl }}", "").replace(
+        "https://raw.githubusercontent.com/aballano/aballano.github.io/master/images/", "/images/")
+    let rendered = md.to_html_with(source, opts)
+    let blocks = rendered.split("<pre><code class=\"language-kotlin\">")
+    let out = std.text.Builder.new()
+    out.push_str(blocks[0])
+    for i in 1u64..blocks.len() {
+        let .Ok(pair) = try { std.text.split_once(blocks[i], "</code></pre>")? } else {
+            return rendered.clone()
+        }
+        out.push_str("<pre class=\"highlight\"><code>")
+        kotlin(html.decode_entities(pair.before), mut out)
+        out.push_str("</code></pre>")
+        out.push_str(pair.after)
+    }
+    out.finish()
+}
+
+priv fn plain_text(markup: str) -> str {
+    let words: Vec<str> = []
+    for part in markup.split("<") {
+        let text = if (try { std.text.split_once(part, ">")? }) is .Ok(pair) {
+            pair.after.clone()
+        } else { part.clone() }
+        for word in std.text.words_views(text) { words.push(word.to_owned()) }
+    }
+    html.decode_entities(std.text.join(words, " "))
+}
+
+test "Markdown preserves embeds and escapes Kotlin tokens" {
+    let code = markdown("~~~kotlin\nfun foo(x: Int) = x < 42\n~~~\n\n<script src=\"gist.js\"></script>")
+    assert code.contains("<span class=\"k\">fun</span>")
+    assert code.contains("&lt;")
+    assert code.contains("<script src=\"gist.js\"></script>")
+}
