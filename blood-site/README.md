@@ -1,40 +1,41 @@
 # Build the Lab Bench with Blood
 
-Blood renders the site with [blood-web](https://github.com/anomalyco/blood-web).
-Python reads the existing YAML and Markdown, highlights Kotlin, and writes the
-Atom feed and search index. The browser uses the Tier 1 theme runtime and small
-scripts for the shelf and search. No WASM toolchain is required.
+Blood and [blood-web](https://github.com/anomalyco/blood-web) generate the static
+site. Blood reads the existing YAML and Markdown, highlights Kotlin, writes the
+Atom feed and search index, and checks the output.
 
 ## Local build
 
-Use Blood 0.0.26 and Python 3.11 or newer. From the repository root, run
+With Blood 0.0.26 on your PATH, run this from the repository root.
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r blood-site/requirements.txt
 blood-site/build.sh
-python3 -m http.server 8000 --directory blood-site/target/dist
 ```
 
-Open http://localhost:8000/. Keep the virtual environment outside the Blood
-package because Blood rejects symlinks in its source tree.
+The script fetches the locked dependencies, runs checks, lint and tests, then
+compiles and runs the site builder. Serve `blood-site/target/dist/` as the root
+of a static HTTP server. The first build needs network access to fetch packages.
 
-The build runs Blood checks, lint, compilation and static verification. To
-exercise the controls and responsive layout, run `node blood-site/smoke.cjs`
-with Playwright available to Node and Chromium at `/usr/bin/chromium` or
-`$CHROMIUM`. The test serves files through Playwright and blocks external requests.
+The builder verifies internal links, category anchors, adjacent notes, project
+counts, search entries, feed IDs and the sitemap. It also checks that the output
+contains no WASM. The browser uses the Tier 1 theme runtime and small scripts
+for shelf filtering and search.
+
+For optional browser tests, run `node blood-site/smoke.cjs` with Playwright
+available to Node and Chromium at `/usr/bin/chromium` or `$CHROMIUM`. The test
+serves files through Playwright and blocks external requests.
 
 ## Content
 
 - Edit the shelf in `_data/projects.yml`. Keep posts in `_posts/YYYY-MM-DD-slug.md`.
-  Use YAML front matter with a title and a list of categories. Markdown supports
-  tables, strikethrough, Kotlin fences and trusted HTML such as GitHub Gists.
-  Post bodies do not run Liquid templates.
+  Use YAML front matter with a title and a list of categories. The builder skips
+  future dates in UTC and posts with `published: false`.
+- Blood's `md` renderer allows trusted HTML for embedded GitHub Gists. Use
+  fenced Kotlin blocks for highlighting. Post bodies do not run Liquid templates.
 - Edit About in `_pages/about.md` and the missing-page message in `404.md`.
-  Blood renders the archive, categories and search directly. Their Liquid
-  counterparts support the old Jekyll build.
-- The builder reads site settings from `_config.yml`. Edit the Blood layout in
+  Blood reads page metadata from the existing files and renders the archive,
+  categories and search directly.
+- The builder reads site settings from `_config.yml`. Edit the layout in
   `main.blood`, `notes.blood`, `shelf.blood` and `styles.css`.
 - When updating the pinned blood-web dependency, refresh
   `runtime/blood-tap.min.js` from the same commit. The Git package omits that file.
@@ -42,8 +43,8 @@ with Playwright available to Node and Chromium at `/usr/bin/chromium` or
 ## Publication
 
 PR builds save a `blood-site` artifact. The preview job checks GoStatic before
-posting a link. If the host is down, extract the artifact and run
-`python3 -m http.server 8000` from the folder containing `index.html`.
+posting a link. If the host is down, extract the artifact and serve the folder
+containing `index.html`.
 
 After checking the preview and merging, select **Settings → Pages → Source →
 GitHub Actions** and run **Actions → Blood site → Run workflow** on `master`.
