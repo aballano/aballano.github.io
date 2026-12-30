@@ -13,7 +13,7 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh -o "$RUNNER_TEMP/install-blood.sh"
           sh "$RUNNER_TEMP/install-blood.sh" --version 0.0.26
-          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.blood/bin:$PATH"
           cd blood-site
           blood pkg fetch
           blood build aballano_site.main -o target/blood-site-build
