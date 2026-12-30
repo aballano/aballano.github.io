@@ -1,0 +1,136 @@
+namespace aballano_site
+
+priv fn draw_theme_button(value: str, label: str, mut v: web.View<()>) {
+    v.el("button", class: "theme-toggle") { v =>
+        v.attr("type", "button")
+        v.attr("aria-label", "Use ${label} theme")
+        v.tap(.DocAttr { name: "data-theme", value: value.clone(), remember: true })
+        v.leaf("span", class: "sw")
+        v.span(class: "lbl") { v => v.text(label) }
+    }
+}
+
+priv fn draw_header(mut v: web.View<()>) {
+    v.header(class: "topbar") { v =>
+        v.link("/", class: "brand") { v =>
+            v.span(class: "prompt") { v => v.text("~/") }
+            v.text("aballano.github.io")
+            v.span(class: "path") { v => v.text("/bench") }
+        }
+        v.nav(class: "nav") { v =>
+            v.attr("aria-label", "Main")
+            v.link("/", class: "active") { v => v.text("bench") }
+            draw_theme_button("dark", "dark", mut v)
+            draw_theme_button("light", "light", mut v)
+        }
+    }
+}
+
+priv fn draw_identity(mut v: web.View<()>) {
+    v.div(class: "ident", id: "about") { v =>
+        v.div { v =>
+            v.p(class: "kicker") { v => v.text("// lab notebook · est. 2011") }
+            v.h1 { v => v.text("Alberto Ballano") }
+            v.p { v =>
+                v.el("strong") { v => v.text("Android & Kotlin engineer since 2011") }
+                v.text(", with stints at Spotify, TravelPerk, 47 Degrees and XING. On the side I tinker with local LLMs, build small personal tools, and occasionally make games in Godot.")
+            }
+        }
+        v.div(class: "spec") { v =>
+            v.attr("aria-label", "Quick facts")
+            v.el("dl") { v =>
+                v.el("dt") { v => v.text("role") }
+                v.el("dd") { v => v.text("android / kotlin") }
+                v.el("dt") { v => v.text("since") }
+                v.el("dd") { v => v.text("2011") }
+                v.el("dt") { v => v.text("bench") }
+                v.el("dd") { v => v.text("llm · tools · godot") }
+                v.el("dt") { v => v.text("status") }
+                v.el("dd", class: "live") { v =>
+                    v.leaf("span", class: "dot emerald pulse")
+                    v.text("tinkering")
+                }
+            }
+        }
+    }
+}
+
+priv fn draw_prototype_note(mut v: web.View<()>) {
+    v.section(class: "block") { v =>
+        v.attr("id", "shelf")
+        v.div(class: "sec-head") { v =>
+            v.h2(class: "sec-title") { v =>
+                v.span(class: "idx") { v => v.text("01") }
+                v.span(class: "sl") { v => v.text("//") }
+                v.text("PROTOTYPE")
+            }
+            v.span(class: "sec-meta") { v => v.text("static + tier 1") }
+        }
+        v.p { v => v.text("The static shell and Blood theme controls are working. The shelf, notes, search, and RSS are the next migration slices.") }
+    }
+}
+
+priv fn draw_footer(mut v: web.View<()>) {
+    v.footer(class: "footer") { v =>
+        v.span { v => v.text("Blood static-site prototype · not deployed") }
+    }
+}
+
+priv fn theme_boot() -> str {
+    "(function(){try{var t=localStorage.getItem('bw:data-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})()"
+}
+
+priv fn add_home_page(mut site: web.build.Site, css_url: str, canonical: str) {
+    let more: Vec<web.Head.Tag> = []
+    more.push(web.Head.Tag { kind: "script", attrs: [], body: theme_boot() })
+    let head = web.Head {
+        title: "Alberto Ballano",
+        description: "Personal workbench for local LLM experiments, tools, games, and occasional notes.",
+        canonical,
+        color_scheme: "dark light",
+        theme_color: "#0E1116",
+        styles: [css_url.clone()],
+        icons: web.Icons { ico: "/favicon.ico" },
+        more: move more,
+    }
+    site.add_page("/", head) { v =>
+        v.div(class: "site-shell") { v =>
+            draw_header(mut v)
+            v.main(class: "main", id: "main") { v =>
+                draw_identity(mut v)
+                draw_prototype_note(mut v)
+            }
+            draw_footer(mut v)
+        }
+    }
+}
+
+priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let site = web.build.Site.new("target/dist")
+    site.clean = true
+    site.origin = "https://aballano.github.io"
+    site.public_dir = "public"
+    site.tap_file = "runtime/blood-tap.min.js"
+    site.runtime_file = ""
+
+    let css_url = site.add_asset("styles.css", "styles.css")?
+    let canonical = site.canonical("/")
+    add_home_page(mut site, css_url, canonical)
+    site.add_raw("llms.txt", "# Alberto Ballano\n\nBlood static-site prototype.\n")
+
+    let rep = site.build()?
+    std.sys.Stdio.write_out(rep.format_table())?
+    true
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let ok = try { run_build()? } catch {
+            e => {
+                std.sys.Stdio.eprintln("blood-site build failed: ${e}")
+                false
+            }
+        }
+        if ok { 0u8 } else { 1u8 }
+    }
+}

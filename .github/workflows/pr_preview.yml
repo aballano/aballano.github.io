@@ -8,12 +8,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/jekyll-build-pages@v1
+      - name: Build blood-web prototype
+        if: ${{ hashFiles('blood-site/package.blood') != '' }}
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh -o "$RUNNER_TEMP/install-blood.sh"
+          sh "$RUNNER_TEMP/install-blood.sh" --version 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          cd blood-site
+          blood pkg fetch
+          blood build aballano_site.main -o target/blood-site-build
+          ./target/blood-site-build
+      - name: Select preview source
+        id: preview
+        run: |
+          if [ -f blood-site/target/dist/index.html ]; then
+            echo "source=./blood-site/target/dist" >> "$GITHUB_OUTPUT"
+          else
+            echo "source=./_site" >> "$GITHUB_OUTPUT"
+          fi
       - name: Deploy via GoStatic
         id: deploy
         uses: DigitalSVN/GoStatic@v1.2
         with:
           api-token: ${{ secrets.GOSTATIC_API_TOKEN }}
-          source-dir: './_site'
+          source-dir: ${{ steps.preview.outputs.source }}
       - name: Output the deployment URL
         run: echo "URL ${{ steps.deploy.outputs.url }}"
       - name: Comment Pull Request
