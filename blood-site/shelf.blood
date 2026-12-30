@@ -1,6 +1,5 @@
 namespace aballano_site
 
-@derive(std.Json)
 priv struct Project {
     title: str
     summary: str

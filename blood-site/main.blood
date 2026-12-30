@@ -65,13 +65,11 @@ priv fn draw_identity(mut v: web.View<()>) {
     }
 }
 
-@derive(std.Json)
 priv struct Link {
     label: str
     url: str
 }
 
-@derive(std.Json)
 priv struct Content {
     projects: Vec<Project>
     posts: Vec<Page>
@@ -83,6 +81,10 @@ priv struct Content {
     origin: str
     avatar: str
     analytics: str
+    name: str
+    author: str
+    description: str
+    bluesky: str
 }
 
 priv fn external_link(url: str, label: str, mut v: web.View<()>) {
@@ -117,7 +119,7 @@ priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Co
     more.push(web.Head.Tag.meta("author", "Alberto Ballano"))
     if page.route != "/404.html" {
         more.push(web.Head.Tag {
-            kind: "script", attrs: [("type", "application/ld+json")], body: page.schema_json.clone()
+            kind: "script", attrs: [("type", "application/ld+json")], body: structured_data(page, content)
         })
     }
     if !page.day.is_empty() {
@@ -162,20 +164,20 @@ priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Co
     }
 }
 
-priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, Invalid } {
+priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, std.Malformed, Invalid } {
     let site = web.build.Site.new("target/dist")
     site.clean = true
-    site.public_dir = "target/public"
+    site.public_dir = "public"
     site.tap_file = "runtime/blood-tap.min.js"
     site.runtime_file = ""
 
     let css_url = site.add_asset("styles.css", "styles.css")?
-    let data = std.sys.Fs.read_text("target/content.json")?
-    let .Ok(content) = try { std.json.decode<Content>(data)? } else {
-        std.sys.Stdio.eprintln("Invalid target/content.json. Run prepare.py first.")
-        return false
+    let content = load_content()?
+    site.add_raw("feed.xml", atom(content))
+    site.add_raw("search.json", search_index(content.posts))
+    for entry in std.sys.Fs.list("../images")? {
+        if entry.kind is .File { site.add_raw_file("images/${entry.name}", "../images/${entry.name}")? }
     }
-    content.projects = load_projects()?
     site.origin = content.origin.clone()
     for page in content.pages { add_page(mut site, css_url, page, content) }
     for post in content.posts { add_page(mut site, css_url, post, content) }
@@ -193,7 +195,7 @@ pub fn main() -> u8 {
                 false
             }
             std.Malformed { .. } => {
-                std.sys.Stdio.eprintln("Invalid UTF-8 in content.json")
+                std.sys.Stdio.eprintln("Invalid UTF-8 in site content")
                 false
             }
             e => {

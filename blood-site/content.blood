@@ -1,0 +1,133 @@
+namespace aballano_site
+
+priv struct Source {
+    meta: yaml.Doc
+    body: str
+}
+
+priv fn read_source(path: str) -> Source needs { std.sys.Fs } fails { Invalid, std.sys.IoError, std.Malformed } {
+    let source = std.sys.Fs.read_text(path)?.replace("\r\n", "\n")
+    let .Ok(header) = try { std.text.strip_prefix(source, "---\n")? } else {
+        fail Invalid { reason: "Missing front matter in ${path}" }
+    }
+    let .Ok(parts) = try { std.text.split_once(header, "\n---\n")? } else {
+        fail Invalid { reason: "Unclosed front matter in ${path}" }
+    }
+    Source { meta: parse_yaml(parts.before, path)?, body: parts.after.clone() }
+}
+
+priv fn display_date(day: str) -> str {
+    let months = ["January", "February", "March", "April", "May", "June", "July",
+                  "August", "September", "October", "November", "December"]
+    let index = std.text.parse_u64(day[5..7]) ?? 0u64
+    if index < 1u64 || index > 12u64 { return day.clone() }
+    let month = months[index - 1u64]
+    let d = if day.byte(8u64) == '0' { " ${day[9..10]}" } else { day[8..10].clone() }
+    "${month} ${d}, ${day[0..4]}"
+}
+
+priv fn new_page(route: str, title: str, body: str, content: Content, section: str = "notes", kicker: str = "") -> Page {
+    let markup = markdown(body)
+    let text = plain_text(markup)
+    let summary = std.text.Builder.new()
+    let count = 0u64
+    for ch in std.text.chars(text) {
+        if count == 160u64 { break }
+        summary.push_char(ch)
+        count += 1u64
+    }
+    let minutes = std.text.words_views(text).len() / 200u64
+    Page {
+        route: route.clone(), title: title.clone(), section: section.clone(), kicker: kicker.clone(),
+        html: move markup, description: if text.is_empty() { content.description.clone() } else { summary.finish() },
+        minutes: if minutes == 0u64 { 1u64 } else { minutes },
+        day: "", updated: "", tags: [], categories: [], keywords: "", display_date: "", tweet: "", bluesky: "",
+    }
+}
+
+priv fn add_post(name: str, today: str, mut content: Content) needs { std.sys.Fs } fails { Invalid, std.sys.IoError, std.Malformed } {
+    if name.len() < 15u64 || name.byte(10u64) != '-' { fail Invalid { reason: "Invalid post filename ${name}" } }
+    let day = name[0..10].clone()
+    let .Ok(_) = try { std.time.parse_date(day)? } else { fail Invalid { reason: "Invalid post date ${name}" } }
+    if day > today { return }
+    let src = read_source("../_posts/${name}")?
+    let id = root(src.meta)?
+    if field(src.meta, id, "published") == "false" { return }
+    let route = field(src.meta, id, "permalink", "/${name[11..name.len() - 3u64]}/")
+    let title = required(src.meta, id, "title")?
+    let post = new_page(route, title, src.body, content)
+    post.day = day.clone()
+    post.display_date = display_date(day)
+    post.updated = field(src.meta, id, "last_modified_at")
+    if post.updated.len() > 10u64 { post.updated = post.updated[0..10].clone() }
+    post.categories = strings(src.meta, id, "categories")?
+    for category in post.categories {
+        let tag = std.text.lower(category)
+        if !content.topics.contains(tag) { content.topics.push(tag.clone()) }
+        post.tags.push(tag.clone())
+    }
+    let tags = std.text.join(post.tags, " ")
+    post.keywords = std.text.lower("${title} ${tags}")
+    let url = "${content.origin}${route}"
+    let extra = if post.tags.contains("gamedev") { " #godot #gamedev" } else { "" }
+    let message = "${title} by @${content.bluesky} ${url}${extra}"
+    post.tweet = html.Url.raw_trusted("https://x.com/intent/tweet").with_query([("text", title.clone()), ("url", url.clone())]).into_str()
+    post.bluesky = html.Url.raw_trusted("https://bsky.app/intent/compose").with_query([("text", message.clone())]).into_str()
+    let year = day[0..4].clone()
+    if !content.years.contains(year) { content.years.push(year.clone()) }
+    content.posts.push(move post)
+}
+
+priv fn load_content() -> Content needs { std.sys.Fs, std.sys.Clock } fails { Invalid, std.sys.IoError, std.Malformed } {
+    let path = "../_config.yml"
+    let doc = parse_yaml(std.sys.Fs.read_text(path)?, path)?
+    let id = root(doc)?
+    let .Some(links) = doc.get(id, "footer-links") else { fail Invalid { reason: "Missing footer-links" } }
+    let today = std.time.format_rfc3339(std.sys.Clock.wall())[0..10].clone()
+    let desc = required(doc, id, "description")?
+    let author = required(doc, id, "author")?
+    let content = Content {
+        origin: required(doc, id, "url")?, avatar: field(doc, id, "avatar"),
+        analytics: field(doc, id, "google_analytics_ga4"), year: today[0..4].clone(),
+        author: author.clone(), name: required(doc, id, "name")?, description: desc.clone(),
+        bluesky: field(doc, links, "bluesky"), projects: load_projects()?,
+        pages: [], posts: [], years: [], topics: [], links: [],
+    }
+    for (key, prefix) in [("github", "https://github.com/"), ("x", "https://x.com/"),
+                          ("bluesky", "https://bsky.app/profile/"), ("linkedin", "https://www.linkedin.com/in/"),
+                          ("itchio", "https://")] {
+        let user = field(doc, links, key)
+        if user.is_empty() { continue }
+        let suffix = if key == "itchio" { ".itch.io" } else { "" }
+        content.links.push(Link { label: if key == "itchio" { "itch.io" } else { key.clone() }, url: "${prefix}${user}${suffix}" })
+    }
+    content.pages.push(new_page("/", author, "", content, "bench"))
+    for file in ["_pages/about.md", "404.md", "_pages/archive.md", "_pages/categories.md", "_pages/search.md"] {
+        let src = read_source("../${file}")?
+        let node = root(src.meta)?
+        let title = required(src.meta, node, "title")?
+        let route = if file == "404.md" { "/404.html" } else { required(src.meta, node, "permalink")? }
+        let section = match route {
+            "/about/" => "about",
+            "/search/" => "search",
+            "/404.html" => "bench",
+            _ => "notes",
+        }
+        let body = match route {
+            "/archive/" => src.body.split("{%")[0].clone(),
+            "/categories/" => "",
+            "/search/" => "",
+            _ => src.body.clone(),
+        }
+        content.pages.push(new_page(route, title, body, content, section, field(src.meta, node, "kicker", std.text.lower(title))))
+    }
+    let files: Vec<str> = []
+    for entry in std.sys.Fs.list("../_posts")? {
+        if entry.name.ends_with(".md") { files.push(entry.name.clone()) }
+    }
+    files.sort()
+    files.reverse()
+    for name in files { add_post(name, today, mut content)? }
+    content.topics.sort()
+    content
+}

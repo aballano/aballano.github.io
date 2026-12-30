@@ -34,10 +34,10 @@ priv fn kotlin(code: str, mut out: std.text.Builder) {
 
 priv fn markdown(body: str) -> str {
     // Repository posts contain trusted Gist embeds. GFM's tag filter strips scripts.
-    let opts = md.Options { flavor: .CommonMark, unsafe_html: true, heading_ids: true }
+    let opts = md.Options { flavor: .Document, unsafe_html: true, heading_ids: false }
     let source = body.replace("{{ site.baseurl }}", "").replace(
         "https://raw.githubusercontent.com/aballano/aballano.github.io/master/images/", "/images/")
-    let rendered = md.to_html_with(source, opts)
+    let rendered = preserve_anchors(md.to_html_with(source, opts))
     let blocks = rendered.split("<pre><code class=\"language-kotlin\">")
     let out = std.text.Builder.new()
     out.push_str(blocks[0])
@@ -53,15 +53,22 @@ priv fn markdown(body: str) -> str {
     out.finish()
 }
 
-priv fn plain_text(markup: str) -> str {
-    let words: Vec<str> = []
+priv fn visible_text(markup: str) -> str {
+    let out = std.text.Builder.new()
     for part in markup.split("<") {
         let text = if (try { std.text.split_once(part, ">")? }) is .Ok(pair) {
             pair.after.clone()
         } else { part.clone() }
-        for word in std.text.words_views(text) { words.push(word.to_owned()) }
+        out.push_str(text)
     }
-    html.decode_entities(std.text.join(words, " "))
+    html.decode_entities(out.finish())
+}
+
+priv fn plain_text(markup: str) -> str {
+    let words: Vec<str> = []
+    let text = visible_text(markup)
+    for word in std.text.words_views(text) { words.push(word.to_owned()) }
+    std.text.join(words, " ")
 }
 
 test "Markdown preserves embeds and escapes Kotlin tokens" {
@@ -69,4 +76,40 @@ test "Markdown preserves embeds and escapes Kotlin tokens" {
     assert code.contains("<span class=\"k\">fun</span>")
     assert code.contains("&lt;")
     assert code.contains("<script src=\"gist.js\"></script>")
+}
+
+// Derive anchors from visible labels. Markdown link targets must not enter the ID.
+priv fn heading_id(label: str) -> str {
+    let out = std.text.Builder.new()
+    for ch in std.text.chars(std.text.lower(label)) {
+        if ch == 32u32 { out.push_str("-") }
+        else if std.text.is_alphanumeric(ch) || ch == 45u32 || ch == 95u32 { out.push_char(ch) }
+    }
+    out.finish()
+}
+
+priv fn preserve_anchors(markup: str) -> str {
+    let ids: Vec<str> = []
+    let lines = markup.split("\n")
+    for i in 0..lines.len() {
+        let line = lines[i]
+        if !line.starts_with("<h") || line.len() < 5u64 || line.byte(3u64) != '>' { continue }
+        if line.byte(2u64) < '1' || line.byte(2u64) > '6' { continue }
+        let base = heading_id(visible_text(line))
+        let id = base.clone()
+        let n = 0u64
+        while ids.contains(id) {
+            n += 1u64
+            id = "${base}-${n}"
+        }
+        ids.push(id.clone())
+        lines[i] = "${line[0..3]} id=\"${id}\"${line[3..line.len()]}"
+    }
+    std.text.join(lines, "\n")
+}
+
+test "Heading IDs keep punctuation spacing and omit link destinations" {
+    let page = markdown("## GDD - Game Design Document\n\n## [link](https://example.org)")
+    assert page.contains("id=\"gdd---game-design-document\"")
+    assert page.contains("id=\"link\"")
 }

@@ -1,0 +1,80 @@
+namespace aballano_site
+
+@derive(std.Json)
+priv struct SearchItem {
+    title: str
+    url: str
+    category: str
+    date: str
+}
+
+priv fn search_index(posts: Vec<Page>) -> str {
+    let rows: Vec<SearchItem> = []
+    for post in posts {
+        rows.push(SearchItem {
+            title: post.title.clone(), url: post.route.clone(),
+            category: std.text.join(post.categories, ", "), date: post.display_date.clone(),
+        })
+    }
+    std.json.encode(rows)
+}
+
+priv fn modified(post: Page) -> str {
+    if post.updated.is_empty() { post.day.clone() } else { post.updated.clone() }
+}
+
+priv fn structured_data(page: Page, content: Content) -> str {
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.field_str("@context", "https://schema.org")
+    let kind = if page.route == "/" { "WebSite" } else if page.day.is_empty() { "WebPage" } else { "BlogPosting" }
+    w.field_str("@type", kind)
+    w.field_str("url", "${content.origin}${page.route}")
+    w.field_str("headline", page.title)
+    w.field_str("description", page.description)
+    w.key("author")
+    w.begin_object()
+    w.field_str("@type", "Person")
+    w.field_str("name", content.author)
+    w.end_object()
+    if !page.day.is_empty() {
+        w.field_str("datePublished", page.day)
+        w.field_str("dateModified", modified(page))
+    }
+    w.end_object()
+    w.finish().replace("<", "\\u003c")
+}
+
+priv fn feed_id(url: str) -> str {
+    std.text.strip_suffix(url, "/") ?? url.clone()
+}
+
+priv fn atom(content: Content) -> str {
+    let out = std.text.Builder.new()
+    let origin = web.escape_html(content.origin)
+    let latest = ""
+    for post in content.posts {
+        let day = modified(post)
+        if day > latest { latest = day.clone() }
+    }
+    if latest.is_empty() { latest = "${content.year}-01-01" }
+    out.push_str("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\">")
+    out.push_str("<id>${origin}/feed.xml</id><title>${web.escape_html(content.name)}</title>")
+    out.push_str("<subtitle>${web.escape_html(content.description)}</subtitle>")
+    out.push_str("<author><name>${web.escape_html(content.author)}</name></author>")
+    out.push_str("<link href=\"${origin}/feed.xml\" rel=\"self\" type=\"application/atom+xml\"/>")
+    out.push_str("<link href=\"${origin}/\" rel=\"alternate\"/><updated>${latest}T00:00:00Z</updated>")
+    for post in content.posts {
+        let url = "${origin}${web.escape_html(post.route)}"
+        // Existing subscribers identify entries by the URL without its trailing slash.
+        out.push_str("\n<entry><id>${feed_id(url)}</id><title>${web.escape_html(post.title)}</title>")
+        out.push_str("<link href=\"${url}\" rel=\"alternate\"/>")
+        out.push_str("<published>${post.day}T00:00:00Z</published><updated>${modified(post)}T00:00:00Z</updated>")
+        for tag in post.categories {
+            out.push_str("<category term=\"${web.escape_html(tag)}\"/>")
+        }
+        out.push_str("<content type=\"html\" xml:base=\"${url}\">${web.escape_html(post.html)}</content></entry>")
+    }
+    out.push_str("\n</feed>\n")
+    out.finish()
+}

@@ -1,6 +1,5 @@
 namespace aballano_site
 
-@derive(std.Json)
 priv struct Page {
     route: str
     title: str
@@ -8,10 +7,10 @@ priv struct Page {
     kicker: str
     html: str
     description: str
-    schema_json: str
     day: str
     updated: str
     tags: Vec<str>
+    categories: Vec<str>
     minutes: u64
     keywords: str
     display_date: str
