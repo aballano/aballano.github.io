@@ -1,0 +1,133 @@
+namespace aballano_site
+
+priv fn require_site(ok: bool, reason: str) fails { Invalid } {
+    if !ok { fail Invalid { reason: reason.clone() } }
+}
+
+priv fn check_xml(text: str, file: str) fails { Invalid } {
+    let scanner = xml.Scanner.new()
+    scanner.push(std.bytes.of_str(text).view_of())
+    scanner.finish()
+    let stack: Vec<str> = []
+    let roots = 0u64
+    while true {
+        let .Ok(step) = try { scanner.next()? } else { fail Invalid { reason: "Malformed XML in ${file}" } }
+        if step is .Eof { break }
+        if step is .Token { token } {
+            let name = std.text.from_utf8_lossy(token.qualified(scanner.buffer()))
+            if token.kind == .StartTag || token.kind == .EmptyTag {
+                if stack.is_empty() { roots += 1u64 }
+                if token.kind == .StartTag { stack.push(name.clone()) }
+            } else if token.kind == .EndTag {
+                let expected = stack.pop() ?? ""
+                require_site(name == expected, "Unexpected closing tag ${name} in ${file}")?
+            }
+        }
+        if step is .NeedMore { fail Invalid { reason: "Incomplete XML in ${file}" } }
+    }
+    require_site(stack.is_empty() && roots == 1u64, "Incomplete XML in ${file}")?
+}
+
+// blood-web emits double-quoted attributes. Scan the opening tags, ignoring code examples.
+priv fn attributes(markup: str, name: str) -> Vec<str> {
+    let values: Vec<str> = []
+    let marker = " ${name}=\""
+    for tag in markup.split("<") {
+        let .Ok(open) = try { std.text.split_once(tag, ">")? } else { continue }
+        let .Ok(attr) = try { std.text.split_once(open.before, marker)? } else { continue }
+        let .Ok(value) = try { std.text.split_once(attr.after, "\"")? } else { continue }
+        values.push(html.decode_entities(value.before))
+    }
+    values
+}
+
+priv fn check_url(url: str, page: web.build.PageReport, origin: str, dir: str) needs { std.sys.Fs } fails { Invalid, std.sys.IoError, std.Malformed } {
+    let route = page.route
+    let local = std.text.strip_prefix(url, origin) ?? url.clone()
+    if local.contains("://") || local.starts_with("//") || local.starts_with("mailto:") || local.starts_with("data:") { return }
+    let parts = local.split("#")
+    let path = parts[0].split("?")[0].clone()
+    let resolved = if path.starts_with("/") { path.clone() } else { "${route}${path}" }
+    let target = std.path.normalize_in(.Posix, resolved)
+    let file = if resolved.ends_with("/") { std.path.join("${dir}${target}", "index.html") } else { "${dir}${target}" }
+    require_site(std.sys.Fs.exists(file)?, "Broken link on ${route}: ${url}")?
+    if parts.len() > 1u64 && !parts[1].is_empty() && file.ends_with(".html") {
+        let text = std.sys.Fs.read_text(file)?
+        require_site(attributes(text, "id").contains(parts[1]), "Missing anchor on ${route}: ${url}")?
+    }
+}
+
+priv fn verify(content: Content, report: web.build.Report) needs { std.sys.Fs, std.sys.Stdio } fails { Invalid, std.sys.IoError, std.Malformed } {
+    let dir = report.out_dir
+    let feed = std.sys.Fs.read_text("${dir}/feed.xml")?
+    let sitemap = std.sys.Fs.read_text("${dir}/sitemap.xml")?
+    check_xml(feed, "feed.xml")?
+    check_xml(sitemap, "sitemap.xml")?
+    let index = std.sys.Fs.read_text("${dir}/search.json")?
+    let .Ok(rows) = try { std.json.decode<Vec<SearchItem>>(index)? } else {
+        fail Invalid { reason: "Invalid search index" }
+    }
+    let n = content.posts.len()
+    require_site(rows.len() == n && feed.count("<entry>") == n, "Feed or search count differs from posts")?
+    require_site(report.wasm.raw == 0u64, "Unexpected WASM output")?
+    require_site(report.pages.len() == content.pages.len() + n, "Unexpected page count")?
+    require_site(sitemap.count("<loc>") + 1u64 == report.pages.len(), "Unexpected sitemap count")?
+    let routes: Vec<str> = []
+    for page in report.pages {
+        let route = page.route
+        require_site(!routes.contains(route), "Duplicate route ${route}")?
+        routes.push(route.clone())
+        let markup = std.sys.Fs.read_text("${dir}/${page.out_rel}")?
+        let canonical = "${content.origin}${route}"
+        require_site(markup.contains("rel=\"canonical\" href=\"${canonical}\""), "Missing canonical on ${route}")?
+        require_site(markup.contains("rel=\"alternate\" href=\"/feed.xml\""), "Missing feed link on ${route}")?
+        if route != "/404.html" {
+            require_site(sitemap.contains("<loc>${canonical}</loc>"), "Missing sitemap URL ${route}")?
+        }
+        let ids: Vec<str> = []
+        for id in attributes(markup, "id") {
+            require_site(!ids.contains(id), "Duplicate id ${id} on ${route}")?
+            ids.push(id.clone())
+        }
+        for key in ["href", "src"] {
+            for url in attributes(markup, key) { check_url(url, page, content.origin, dir)? }
+        }
+        if route == "/" {
+            require_site(markup.count("class=\"card\"") == content.projects.len(), "Project count differs from YAML")?
+        }
+        if route == "/" || route == "/archive/" || route == "/categories/" || route == "/search/" {
+            for post in content.posts {
+                require_site(markup.contains("href=\"${post.route}\""), "Missing ${post.route} on ${route}")?
+            }
+        }
+    }
+    for route in ["/", "/archive/", "/categories/", "/about/", "/search/", "/404.html"] {
+        require_site(routes.contains(route), "Missing page ${route}")?
+    }
+    let entries = feed.split("<entry>")
+    for i in 0..n {
+        let post = content.posts[i]
+        let url = "${content.origin}${post.route}"
+        require_site(rows[i].url == post.route && rows[i].title == post.title, "Search mismatch for ${url}")?
+        require_site(entries[i + 1u64].contains("<id>${feed_id(url)}</id>"), "Feed ID mismatch for ${url}")?
+        let markup = std.sys.Fs.read_text("${dir}/${web.build.route_to_file(post.route)}")?
+        let neighbors = 0u64
+        for j in 0..n {
+            if i + 1u64 == j || j + 1u64 == i {
+                neighbors += 1u64
+                require_site(markup.contains("href=\"${content.posts[j].route}\""), "Missing adjacent note on ${url}")?
+            }
+        }
+        require_site(markup.count("class=\"post-nav-item") == neighbors, "Wrong navigation count on ${url}")?
+    }
+    std.sys.Stdio.write_out("Verified ${report.pages.len()} pages, ${n} notes, ${content.projects.len()} projects, links, feed and sitemap\n")?
+}
+
+test "XML checks reject truncated output" {
+    assert (try { check_xml("<feed><entry>", "test")? }) is .Err(_)
+}
+
+test "Link checks distinguish id from data-id and text" {
+    let ids = attributes("<a data-id=\"1\" id=\"topic\"> id=\"text\"</a>", "id")
+    assert ids.len() == 1u64 && ids[0] == "topic"
+}

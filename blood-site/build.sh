@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 blood pkg fetch
 blood check --all-errors --frozen
 blood lint
+blood test markdown.blood verify.blood --frozen
+mkdir -p target
 blood build aballano_site.main --frozen -o target/blood-site-build
 ./target/blood-site-build
-python3 verify.py

@@ -20,7 +20,6 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/5e39bf1df33b6f948a10ad29dc8060682bf0233d/tools/install/install.sh -o "$RUNNER_TEMP/install-blood.sh"
           sh "$RUNNER_TEMP/install-blood.sh" --version 0.0.26
           export PATH="$HOME/.blood/bin:$PATH"
-          python3 -m pip install -r blood-site/requirements.txt
           blood-site/build.sh
       - name: Save preview
         if: github.event_name == 'pull_request'
@@ -69,7 +68,7 @@ jobs:
           comment-tag: site-preview
           message: |
             ${{ steps.check.outputs.message }}
-            [Download the blood-site artifact](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and run `python3 -m http.server 8000` in the extracted folder.
+            [Download the blood-site artifact](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and serve the extracted folder with a static HTTP server.
 
   deploy:
     needs: build

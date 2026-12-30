@@ -183,6 +183,7 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } f
     for post in content.posts { add_page(mut site, css_url, post, content) }
 
     let rep = site.build()?
+    verify(content, rep)?
     std.sys.Stdio.write_out(rep.format_table())?
     true
 }
