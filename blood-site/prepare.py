@@ -3,7 +3,9 @@
 import json
 import re
 import shutil
+import xml.etree.ElementTree as ET
 from datetime import date
+from pathlib import Path
 from html import unescape
 from urllib.parse import urlencode
 
@@ -11,7 +13,6 @@ from markdown_it import MarkdownIt
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers.jvm import KotlinLexer
-from pathlib import Path
 
 import yaml
 
@@ -70,7 +71,7 @@ def page(route, title, section="notes", kicker="", body=""):
     text = " ".join(unescape(re.sub("<[^>]+>", " ", html)).split())
     return dict(route=route, title=title, section=section, kicker=kicker, html=html,
                 description=text[:160] or config["description"], day="", updated="", tags=[],
-                minutes=max(1, len(text.split()) // 200), tweet="", bluesky="")
+                minutes=max(1, len(text.split()) // 200), tweet="", bluesky="", keywords="", display_date="")
 
 
 def posts():
@@ -87,7 +88,8 @@ def posts():
         if "gamedev" in tags:
             message += " #godot #gamedev"
         post = page(route, title, body=body)
-        post.update(day=str(day), tags=tags, updated=str(meta.get("last_modified_at", ""))[:10],
+        post.update(categories=meta.get("categories", []), keywords=" ".join([title.lower(), *tags]),
+                    display_date=day.strftime("%B %e, %Y"), day=str(day), tags=tags, updated=str(meta.get("last_modified_at", ""))[:10],
                     tweet="https://x.com/intent/tweet?" + urlencode(dict(text=title, url=link)),
                     bluesky="https://bsky.app/intent/compose?" + urlencode(dict(text=message)))
         yield post
@@ -102,6 +104,7 @@ def pages():
                    meta.get("kicker", meta["title"].lower()), body)
     yield page("/archive/", "Notes Archive", kicker="notes // chronological index",
                body="Browse by [categories](/categories/) or [search](/search/).")
+    yield page("/search/", "Search", "search", "notes // instant filter")
     yield page("/categories/", "Categories", kicker="notes // by topic")
 
 
@@ -115,6 +118,37 @@ def footer():
             yield dict(label="itch.io" if name == "itchio" else name, url=template.format(links[name]))
 
 
+def write_indexes(public, notes):
+    search = [dict(title=p["title"], url=p["route"], category=", ".join(p["categories"]),
+                   date=p["display_date"]) for p in notes]
+    (public / "search.json").write_text(json.dumps(search, ensure_ascii=False))
+
+    origin = config["url"]
+    url = origin + "/feed.xml"
+    feed = ET.Element("feed", xmlns="http://www.w3.org/2005/Atom")
+    ET.SubElement(feed, "id").text = url
+    ET.SubElement(feed, "title").text = config["name"]
+    ET.SubElement(feed, "subtitle").text = config["description"]
+    ET.SubElement(ET.SubElement(feed, "author"), "name").text = config["author"]
+    ET.SubElement(feed, "link", href=url, rel="self", type="application/atom+xml")
+    ET.SubElement(feed, "link", href=origin + "/", rel="alternate")
+    latest = max((p["updated"] or p["day"] for p in notes), default=str(date.today()))
+    ET.SubElement(feed, "updated").text = latest + "T00:00:00Z"
+    for post in notes:
+        entry = ET.SubElement(feed, "entry")
+        link = origin + post["route"]
+        # Keep Jekyll's entry IDs stable for existing subscribers.
+        ET.SubElement(entry, "id").text = link.rstrip("/")
+        ET.SubElement(entry, "title").text = post["title"]
+        ET.SubElement(entry, "link", href=link, rel="alternate")
+        ET.SubElement(entry, "published").text = post["day"] + "T00:00:00Z"
+        ET.SubElement(entry, "updated").text = (post["updated"] or post["day"]) + "T00:00:00Z"
+        for tag in post["categories"]:
+            ET.SubElement(entry, "category", term=tag)
+        ET.SubElement(entry, "content", {"type": "html", "xml:base": link}).text = post["html"]
+    ET.ElementTree(feed).write(public / "feed.xml", encoding="utf-8", xml_declaration=True)
+
+
 def main():
     TARGET.mkdir(exist_ok=True)
     public = TARGET / "public"
@@ -123,11 +157,14 @@ def main():
     shutil.copytree(ROOT / "blood-site/public", public)
     shutil.copytree(ROOT / "images", public / "images")
     notes = list(posts())
+    write_indexes(public, notes)
+    for post in notes:
+        del post["categories"]
     content = dict(projects=list(projects()), pages=list(pages()), posts=notes,
                    years=sorted({p["day"][:4] for p in notes}, reverse=True),
                    topics=sorted({tag for p in notes for tag in p["tags"]}),
                    year=str(date.today().year), links=list(footer()), origin=config["url"],
-                   avatar=config["avatar"])
+                   avatar=config["avatar"], analytics=config["google_analytics_ga4"])
     (TARGET / "content.json").write_text(json.dumps(content, ensure_ascii=False))
 
 

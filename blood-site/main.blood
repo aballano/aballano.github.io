@@ -29,6 +29,7 @@ priv fn draw_header(section: str, mut v: web.View<()>) {
             nav_link(section, "bench", "/", mut v)
             nav_link(section, "notes", "/archive/", mut v)
             nav_link(section, "about", "/about/", mut v)
+            nav_link(section, "search", "/search/", mut v)
             draw_theme_button("dark", "light", mut v)
             draw_theme_button("light", "dark", mut v)
         }
@@ -81,6 +82,7 @@ priv struct Content {
     links: Vec<Link>
     origin: str
     avatar: str
+    analytics: str
 }
 
 priv fn external_link(url: str, label: str, mut v: web.View<()>) {
@@ -96,6 +98,7 @@ priv fn draw_footer(content: Content, mut v: web.View<()>) {
         v.span { v => v.text("© ${content.year} alberto ballano") }
         v.nav { v =>
             v.attr("aria-label", "Elsewhere")
+            v.link("/feed.xml") { v => v.text("rss") }
             for link in content.links { external_link(link.url, link.label, mut v) }
         }
     }
@@ -109,6 +112,17 @@ priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Co
     let more: Vec<web.Head.Tag> = []
     more.push(web.Head.Tag { kind: "script", attrs: [], body: theme_boot() })
     if page.route == "/" { more.push(web.Head.Tag.script("/shelf.js")) }
+    if page.route == "/search/" { more.push(web.Head.Tag.script("/search.js")) }
+    more.push(web.Head.Tag.link("alternate", "/feed.xml").attr("type", "application/atom+xml"))
+    more.push(web.Head.Tag.meta("author", "Alberto Ballano"))
+    if !page.day.is_empty() {
+        more.push(web.Head.Tag.meta("article:published_time", "${page.day}T00:00:00Z"))
+    }
+    if !content.analytics.is_empty() {
+        more.push(web.Head.Tag { kind: "script", attrs: [], body:
+            "if(location.origin==='${content.origin}'){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${content.analytics}');var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${content.analytics}';document.head.appendChild(s)}"
+        })
+    }
     let canonical = site.canonical(page.route)
     let title = if page.route == "/" { page.title.clone() } else { "${page.title} — Alberto Ballano" }
     let head = web.Head {

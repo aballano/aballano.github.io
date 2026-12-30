@@ -12,6 +12,8 @@ priv struct Page {
     updated: str
     tags: Vec<str>
     minutes: u64
+    keywords: str
+    display_date: str
     tweet: str
     bluesky: str
 }
@@ -168,7 +170,36 @@ priv fn draw_article(page: Page, content: Content, mut v: web.View<()>) {
                 }
             }
             if page.route == "/categories/" { draw_topics(content, mut v) }
+            if page.route == "/search/" { draw_search(content.posts, mut v) }
         }
         if post { draw_post_footer(page, content.posts, mut v) }
+    }
+}
+
+priv fn draw_search(posts: Vec<Page>, mut v: web.View<()>) {
+    v.div(class: "search-box") { v =>
+        v.el("input", id: "search-input", class: "search-input") { v =>
+            v.attr("type", "search")
+            v.attr("aria-label", "Search notes by title or category")
+            v.attr("placeholder", "title or category")
+            v.attr("autocomplete", "off")
+        }
+    }
+    v.el("ul", id: "results-container", class: "search-results") { v =>
+        v.attr("aria-live", "polite")
+        for post in posts {
+            v.el("li") { v =>
+                v.attr("data-search", post.keywords)
+                v.link(post.route) { v =>
+                    v.span { v => v.text(post.title) }
+                    v.span(class: "sr-date") { v => v.text(post.display_date) }
+                }
+            }
+        }
+    }
+    v.p(id: "no-results") { v =>
+        v.attr("hidden", "")
+        v.attr("role", "status")
+        v.text("no matching notes")
     }
 }
