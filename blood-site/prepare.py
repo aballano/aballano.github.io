@@ -5,16 +5,15 @@ import re
 import shutil
 import xml.etree.ElementTree as ET
 from datetime import date
-from pathlib import Path
 from html import unescape
+from pathlib import Path
 from urllib.parse import urlencode
 
+import yaml
 from markdown_it import MarkdownIt
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers.jvm import KotlinLexer
-
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "blood-site/target"
@@ -149,6 +148,23 @@ def write_indexes(public, notes):
     ET.ElementTree(feed).write(public / "feed.xml", encoding="utf-8", xml_declaration=True)
 
 
+def structured_data(item):
+    data = {
+        "@context": "https://schema.org",
+        "@type": "WebSite" if item["route"] == "/" else "WebPage",
+        "url": config["url"] + item["route"],
+        "headline": item["title"],
+        "description": item["description"],
+        "author": {"@type": "Person", "name": config["author"]},
+    }
+    if item["day"]:
+        data["@type"] = "BlogPosting"
+        data["datePublished"] = item["day"]
+        data["dateModified"] = item["updated"] or item["day"]
+    # The head renderer writes script bodies verbatim.
+    return json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")
+
+
 def main():
     TARGET.mkdir(exist_ok=True)
     public = TARGET / "public"
@@ -165,6 +181,8 @@ def main():
                    topics=sorted({tag for p in notes for tag in p["tags"]}),
                    year=str(date.today().year), links=list(footer()), origin=config["url"],
                    avatar=config["avatar"], analytics=config["google_analytics_ga4"])
+    for item in content["pages"] + notes:
+        item["schema_json"] = structured_data(item)
     (TARGET / "content.json").write_text(json.dumps(content, ensure_ascii=False))
 
 

@@ -8,6 +8,7 @@ priv struct Page {
     kicker: str
     html: str
     description: str
+    schema_json: str
     day: str
     updated: str
     tags: Vec<str>
@@ -20,11 +21,17 @@ priv struct Page {
 
 priv fn matches(post: Page, group: str, kind: str) -> bool {
     if kind == "year" { return post.day.starts_with(group) }
-    let tag = if kind == "track" { "gamedev" } else { group }
-    for t in post.tags {
-        if t == tag { return group != "kotlin & android" }
+    if kind == "track" {
+        let gamedev = false
+        for tag in post.tags {
+            if tag == "gamedev" { gamedev = true }
+        }
+        return gamedev == (group == "gamedev")
     }
-    kind == "track" && group == "kotlin & android"
+    for tag in post.tags {
+        if tag == group { return true }
+    }
+    false
 }
 
 priv fn count_posts(posts: Vec<Page>, group: str, kind: str) -> u64 {

@@ -115,6 +115,11 @@ priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Co
     if page.route == "/search/" { more.push(web.Head.Tag.script("/search.js")) }
     more.push(web.Head.Tag.link("alternate", "/feed.xml").attr("type", "application/atom+xml"))
     more.push(web.Head.Tag.meta("author", "Alberto Ballano"))
+    if page.route != "/404.html" {
+        more.push(web.Head.Tag {
+            kind: "script", attrs: [("type", "application/ld+json")], body: page.schema_json.clone()
+        })
+    }
     if !page.day.is_empty() {
         more.push(web.Head.Tag.meta("article:published_time", "${page.day}T00:00:00Z"))
     }
