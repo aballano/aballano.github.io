@@ -162,7 +162,7 @@ priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Co
     }
 }
 
-priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, Invalid } {
     let site = web.build.Site.new("target/dist")
     site.clean = true
     site.public_dir = "target/public"
@@ -175,6 +175,7 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.
         std.sys.Stdio.eprintln("Invalid target/content.json. Run prepare.py first.")
         return false
     }
+    content.projects = load_projects()?
     site.origin = content.origin.clone()
     for page in content.pages { add_page(mut site, css_url, page, content) }
     for post in content.posts { add_page(mut site, css_url, post, content) }
@@ -187,6 +188,10 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         let ok = try { run_build()? } catch {
+            Invalid { reason } => {
+                std.sys.Stdio.eprintln(reason)
+                false
+            }
             std.Malformed { .. } => {
                 std.sys.Stdio.eprintln("Invalid UTF-8 in content.json")
                 false

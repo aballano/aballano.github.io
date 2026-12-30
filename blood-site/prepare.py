@@ -19,22 +19,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "blood-site/target"
 
 
-def projects():
-    colors = {"active": "cyan", "experiment": "cyan", "paused": "amber", "shelved": "idle"}
-    for item in yaml.safe_load((ROOT / "_data/projects.yml").read_text()):
-        url = item.get("link_url", "")
-        external = url.startswith(("https://", "http://"))
-        if url and not external and (not url.startswith("/") or url.startswith("//")):
-            raise ValueError(f"Unsupported project URL {url}")
-        dot = item.get("dot", colors.get(item["status"], "emerald"))
-        yield dict(title=item["title"], summary=item["summary"], category=item["category"],
-                   status=item["status"], dot="dot " + dot + (" pulse" if item.get("pulse") else ""),
-                   stat=item.get("stat", ""), tags=item.get("tags", []), url=url, external=external,
-                   label=item.get("link_label", "open ↗" if external else "read more →"),
-                   footnote=item.get("footnote", ""), restricted=item.get("private", False),
-                   meta=str(item.get("meta", "")))
-
-
 def highlight_code(code, language, _attrs):
     if language == "kotlin":
         return '<pre class="highlight"><code>' + highlight(code, KotlinLexer(), HtmlFormatter(nowrap=True)) + "</code></pre>"
@@ -176,7 +160,7 @@ def main():
     write_indexes(public, notes)
     for post in notes:
         del post["categories"]
-    content = dict(projects=list(projects()), pages=list(pages()), posts=notes,
+    content = dict(projects=[], pages=list(pages()), posts=notes,
                    years=sorted({p["day"][:4] for p in notes}, reverse=True),
                    topics=sorted({tag for p in notes for tag in p["tags"]}),
                    year=str(date.today().year), links=list(footer()), origin=config["url"],
