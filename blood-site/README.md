@@ -1,43 +1,52 @@
-# blood-site prototype
+# Build the Lab Bench with Blood
 
-A small static-site prototype for `aballano.github.io`, built with the official
-[`anomalyco/blood-web`](https://github.com/anomalyco/blood-web) Git dependency.
-The Jekyll site remains the production site; this directory is a separate experiment.
+Blood renders the site with [blood-web](https://github.com/anomalyco/blood-web).
+Python reads the existing YAML and Markdown, highlights Kotlin, and writes the
+Atom feed and search index. The browser uses the Tier 1 theme runtime and small
+scripts for the shelf and search. No WASM toolchain is required.
 
-## Scope
+## Local build
 
-- Reuses the current Lab Bench stylesheet and identity section.
-- Renders a static homepage with `web.build.Site`.
-- Uses Blood's Tier 1 `blood-tap` runtime for dark/light theme controls.
-- Emits no WASM and no Tier 2 boot runtime.
-- Does **not** yet migrate the project shelf, posts, search, archive, RSS, or deployment.
-
-## Dependency
-
-`package.blood` and `package.lock` pin blood-web to commit
-`7455e0ebf55a8fe4691380ed100dc1eef2054687`.
-
-The required Tier 1 runtime is copied from that same commit into
-`runtime/blood-tap.min.js`, because Blood Git dependencies do not include the
-repository's `js/` directory.
-
-## Build
-
-From this directory, with Blood `0.0.26` on `PATH`:
+Use Blood 0.0.26 and Python 3.11 or newer. From the repository root, run
 
 ```sh
-blood check --all-errors
-blood lint
-blood build aballano_site.main -o target/blood-site-build
-./target/blood-site-build
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r blood-site/requirements.txt
+blood-site/build.sh
+python3 -m http.server 8000 --directory blood-site/target/dist
 ```
 
-The static site is written to `target/dist/`. The builder prints per-page runtime
-and byte reports. No Node, npm, Vite, or WASM toolchain is needed for this slice.
+Open http://localhost:8000/. Keep the virtual environment outside the Blood
+package because Blood rejects symlinks in its source tree.
 
-## Next slices
+The build runs Blood checks, lint, compilation and static verification. To
+exercise the controls and responsive layout, run `node blood-site/smoke.cjs`
+with Playwright available to Node and Chromium at `/usr/bin/chromium` or
+`$CHROMIUM`. The test serves files through Playwright and blocks external requests.
 
-1. Port `_data/projects.yml` into a maintainable Blood data source and render the shelf.
-2. Port posts with a Markdown pipeline, then archive, categories, and adjacent-post links.
-3. Port search and RSS, preserving existing URLs and metadata.
-4. Add a CI deployment only after the prototype has feature parity and a visual review.
+## Content
+
+- Edit the shelf in `_data/projects.yml`. Keep posts in `_posts/YYYY-MM-DD-slug.md`.
+  Use YAML front matter with a title and a list of categories. Markdown supports
+  tables, strikethrough, Kotlin fences and trusted HTML such as GitHub Gists.
+  Post bodies do not run Liquid templates.
+- Edit About in `_pages/about.md` and the missing-page message in `404.md`.
+  Blood renders the archive, categories and search directly. Their Liquid
+  counterparts support the old Jekyll build.
+- The builder reads site settings from `_config.yml`. Edit the Blood layout in
+  `main.blood`, `notes.blood`, `shelf.blood` and `styles.css`.
+- When updating the pinned blood-web dependency, refresh
+  `runtime/blood-tap.min.js` from the same commit. The Git package omits that file.
+
+## Publication
+
+PR builds save a `blood-site` artifact. The preview job checks GoStatic before
+posting a link. If the host is down, extract the artifact and run
+`python3 -m http.server 8000` from the folder containing `index.html`.
+
+After checking the preview and merging, select **Settings → Pages → Source →
+GitHub Actions** and run **Actions → Blood site → Run workflow** on `master`.
+Subsequent pushes to `master` deploy the verified output. While Pages uses
+branch publishing, the workflow skips deployment and Jekyll stays in service.
+To roll back, select **Deploy from a branch** with `master` and `/ (root)`.
