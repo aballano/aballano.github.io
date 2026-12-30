@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-blood pkg fetch --frozen
+# Fresh runners need to fetch the locked packages before frozen checks.
+blood pkg fetch
 python3 prepare.py
 blood check --all-errors --frozen
 blood lint
