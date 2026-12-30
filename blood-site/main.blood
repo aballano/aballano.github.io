@@ -55,20 +55,8 @@ priv fn draw_identity(mut v: web.View<()>) {
     }
 }
 
-priv fn draw_prototype_note(mut v: web.View<()>) {
-    v.section(class: "block") { v =>
-        v.attr("id", "shelf")
-        v.div(class: "sec-head") { v =>
-            v.h2(class: "sec-title") { v =>
-                v.span(class: "idx") { v => v.text("01") }
-                v.span(class: "sl") { v => v.text("//") }
-                v.text("PROTOTYPE")
-            }
-            v.span(class: "sec-meta") { v => v.text("static + tier 1") }
-        }
-        v.p { v => v.text("The static shell and Blood theme controls are working. The shelf, notes, search, and RSS are the next migration slices.") }
-    }
-}
+@derive(std.Json)
+priv struct Content { projects: Vec<Project> }
 
 priv fn draw_footer(mut v: web.View<()>) {
     v.footer(class: "footer") { v =>
@@ -80,9 +68,10 @@ priv fn theme_boot() -> str {
     "(function(){try{var t=localStorage.getItem('bw:data-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})()"
 }
 
-priv fn add_home_page(mut site: web.build.Site, css_url: str, canonical: str) {
+priv fn add_home_page(mut site: web.build.Site, css_url: str, canonical: str, content: Content) {
     let more: Vec<web.Head.Tag> = []
     more.push(web.Head.Tag { kind: "script", attrs: [], body: theme_boot() })
+    more.push(web.Head.Tag.script("/shelf.js"))
     let head = web.Head {
         title: "Alberto Ballano",
         description: "Personal workbench for local LLM experiments, tools, games, and occasional notes.",
@@ -98,14 +87,14 @@ priv fn add_home_page(mut site: web.build.Site, css_url: str, canonical: str) {
             draw_header(mut v)
             v.main(class: "main", id: "main") { v =>
                 draw_identity(mut v)
-                draw_prototype_note(mut v)
+                draw_shelf(content.projects, mut v)
             }
             draw_footer(mut v)
         }
     }
 }
 
-priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
     let site = web.build.Site.new("target/dist")
     site.clean = true
     site.origin = "https://aballano.github.io"
@@ -115,7 +104,12 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.
 
     let css_url = site.add_asset("styles.css", "styles.css")?
     let canonical = site.canonical("/")
-    add_home_page(mut site, css_url, canonical)
+    let data = std.sys.Fs.read_text("target/content.json")?
+    let .Ok(content) = try { std.json.decode<Content>(data)? } else {
+        std.sys.Stdio.eprintln("Invalid target/content.json. Run prepare.py first.")
+        return false
+    }
+    add_home_page(mut site, css_url, canonical, content)
     site.add_raw("llms.txt", "# Alberto Ballano\n\nBlood static-site prototype.\n")
 
     let rep = site.build()?
@@ -126,6 +120,10 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         let ok = try { run_build()? } catch {
+            std.Malformed { .. } => {
+                std.sys.Stdio.eprintln("Invalid UTF-8 in content.json")
+                false
+            }
             e => {
                 std.sys.Stdio.eprintln("blood-site build failed: ${e}")
                 false
