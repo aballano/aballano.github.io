@@ -110,11 +110,10 @@ priv fn theme_boot() -> str {
     "(function(){try{var t=localStorage.getItem('bw:data-theme')||localStorage.getItem('bench-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})()"
 }
 
-priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Content) {
+priv fn add_page(mut site: web.build.Site, assets: Assets, page: Page, content: Content) {
     let more: Vec<web.Head.Tag> = []
     more.push(web.Head.Tag { kind: "script", attrs: [], body: theme_boot() })
-    if page.route == "/" { more.push(web.Head.Tag.script("/shelf.js")) }
-    if page.route == "/search/" { more.push(web.Head.Tag.script("/search.js")) }
+    page_assets(assets, page.route, mut more)
     more.push(web.Head.Tag.link("alternate", "/feed.xml").attr("type", "application/atom+xml"))
     more.push(web.Head.Tag.meta("author", "Alberto Ballano"))
     if page.route != "/404.html" {
@@ -127,7 +126,7 @@ priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Co
     }
     if !content.analytics.is_empty() {
         more.push(web.Head.Tag { kind: "script", attrs: [], body:
-            "if(location.origin==='${content.origin}'){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${content.analytics}');var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${content.analytics}';document.head.appendChild(s)}"
+            "if(location.origin==='${content.origin}'){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${content.analytics}');var s=document.createElement('script');s.async=true;s.fetchPriority='low';s.src='https://www.googletagmanager.com/gtag/js?id=${content.analytics}';document.head.appendChild(s)}"
         })
     }
     let canonical = site.canonical(page.route)
@@ -143,7 +142,6 @@ priv fn add_page(mut site: web.build.Site, css_url: str, page: Page, content: Co
         canonical,
         color_scheme: "dark light",
         theme_color: "#0E1116",
-        styles: ["https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap", css_url.clone()],
         icons: web.Icons { ico: "/favicon.ico" },
         more: move more,
     }
@@ -171,7 +169,7 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } f
     site.tap_file = "runtime/blood-tap.min.js"
     site.runtime_file = ""
 
-    let css_url = site.add_asset("styles.css", "styles.css")?
+    let assets = load_assets()?
     let content = load_content()?
     site.add_raw("feed.xml", atom(content))
     site.add_raw("search.json", search_index(content.posts))
@@ -179,8 +177,8 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } f
         if entry.kind is .File { site.add_raw_file("images/${entry.name}", "../images/${entry.name}")? }
     }
     site.origin = content.origin.clone()
-    for page in content.pages { add_page(mut site, css_url, page, content) }
-    for post in content.posts { add_page(mut site, css_url, post, content) }
+    for page in content.pages { add_page(mut site, assets, page, content) }
+    for post in content.posts { add_page(mut site, assets, post, content) }
 
     let rep = site.build()?
     verify(content, rep)?

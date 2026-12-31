@@ -1,0 +1,240 @@
+/* ---------- article / page layout ---------- */
+.article-wrap {
+  padding: 28px 24px 32px;
+}
+
+.article-head {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+
+.back-link {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.back-link:hover {
+  color: var(--cyan);
+}
+
+.article-head h1 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.article-tags {
+  margin-top: 12px;
+}
+
+/* ---------- prose ---------- */
+.prose {
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--text);
+  max-width: 72ch;
+}
+
+.prose > *:first-child { margin-top: 0; }
+.prose > *:last-child { margin-bottom: 0; }
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  color: var(--text);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  margin: 1.8em 0 0.6em;
+}
+
+.prose h1 { font-size: 22px; }
+.prose h2 {
+  font-size: 19px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.prose h3 { font-size: 16px; }
+.prose h4 { font-size: 14.5px; }
+
+.prose p {
+  margin: 0 0 1.1em;
+}
+
+.prose a {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose a:hover {
+  color: var(--emerald);
+}
+
+.prose ul,
+.prose ol {
+  margin: 0 0 1.1em;
+  padding-left: 1.5em;
+}
+
+.prose li {
+  margin: 0.35em 0;
+}
+
+.prose hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 1.8em 0;
+}
+
+.prose blockquote {
+  margin: 1.4em 0;
+  padding: 10px 16px;
+  border-left: 3px solid var(--cyan);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 0 6px 6px 0;
+}
+
+.prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.prose img {
+  display: block;
+  margin: 1.4em auto;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.prose code {
+  font-family: var(--mono);
+  font-size: 0.87em;
+  background: var(--inline-code-bg);
+  color: var(--text);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.prose pre {
+  margin: 1.4em 0;
+  padding: 14px 16px;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-x: auto;
+  line-height: 1.55;
+}
+
+.prose pre code {
+  background: transparent;
+  color: #E6EDF3;
+  padding: 0;
+  font-size: 13px;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.4em 0;
+  font-size: 13.5px;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.prose th {
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* ---------- article footer ---------- */
+.article-foot {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+
+.share-label { color: var(--faint); }
+.share-row a { color: var(--muted); }
+.share-row a:hover { color: var(--cyan); }
+
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.post-nav-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  transition: border-color .15s;
+}
+
+.post-nav-item:hover {
+  border-color: var(--line-strong);
+}
+
+.post-nav-item.next {
+  text-align: right;
+}
+
+.post-nav-dir {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.post-nav-title {
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* Kotlin token classes from markdown.blood */
+.highlight .c { color: #7D8590; font-style: italic; }
+.highlight .k, .highlight .kc, .highlight .o { color: #FF7B72; }
+.highlight .kt, .highlight .m { color: #79C0FF; }
+.highlight .s { color: #A5D6FF; }
+.highlight .nf { color: #D2A8FF; }
+
+@media (max-width: 640px) {
+  .article-wrap { padding: 20px 16px 24px; }
+  .post-nav { grid-template-columns: 1fr; }
+}

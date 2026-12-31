@@ -79,6 +79,7 @@ priv fn verify(content: Content, report: web.build.Report) needs { std.sys.Fs, s
         routes.push(route.clone())
         let markup = std.sys.Fs.read_text("${dir}/${page.out_rel}")?
         let canonical = "${content.origin}${route}"
+        require_site(!markup.contains("rel=\"stylesheet\""), "Unexpected blocking stylesheet on ${route}")?
         require_site(markup.contains("rel=\"canonical\" href=\"${canonical}\""), "Missing canonical on ${route}")?
         require_site(markup.contains("rel=\"alternate\" href=\"/feed.xml\""), "Missing feed link on ${route}")?
         if route != "/404.html" {
