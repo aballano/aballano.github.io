@@ -100,8 +100,8 @@ priv fn draw_footer(content: Content, mut v: web.View<()>) {
         v.span { v => v.text("© ${content.year} alberto ballano") }
         v.nav { v =>
             v.attr("aria-label", "Elsewhere")
-            v.link("/feed.xml") { v => v.text("rss") }
             for link in content.links { external_link(link.url, link.label, mut v) }
+            v.link("/feed.xml") { v => v.text("rss") }
         }
     }
 }

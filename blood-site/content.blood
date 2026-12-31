@@ -93,9 +93,9 @@ priv fn load_content() -> Content needs { std.sys.Fs, std.sys.Clock } fails { In
         bluesky: field(doc, links, "bluesky"), projects: load_projects()?,
         pages: [], posts: [], years: [], topics: [], links: [],
     }
-    for (key, prefix) in [("github", "https://github.com/"), ("x", "https://x.com/"),
-                          ("bluesky", "https://bsky.app/profile/"), ("linkedin", "https://www.linkedin.com/in/"),
-                          ("itchio", "https://")] {
+    for (key, prefix) in [("x", "https://x.com/"), ("bluesky", "https://bsky.app/profile/"),
+                          ("itchio", "https://"), ("github", "https://github.com/"),
+                          ("linkedin", "https://www.linkedin.com/in/")] {
         let user = field(doc, links, key)
         if user.is_empty() { continue }
         let suffix = if key == "itchio" { ".itch.io" } else { "" }

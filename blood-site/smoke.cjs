@@ -15,6 +15,8 @@ async function smoke(browser) {
     return route.fulfill({ path: path.join(__dirname, 'target/dist', file) });
   });
   await page.goto(origin);
+  assert.deepEqual(await page.locator('.footer nav a').allTextContents(),
+    ['x', 'bluesky', 'itch.io', 'github', 'linkedin', 'rss']);
   for (const chip of await page.locator('.chip').all()) {
     await chip.click();
     assert.equal(await chip.getAttribute('aria-pressed'), 'true');
