@@ -35,9 +35,7 @@ priv fn kotlin(code: str, mut out: std.text.Builder) {
 priv fn markdown(body: str) -> str {
     // Repository posts contain trusted Gist embeds. GFM's tag filter strips scripts.
     let opts = md.Options { flavor: .Document, unsafe_html: true, heading_ids: false }
-    let source = body.replace("{{ site.baseurl }}", "").replace(
-        "https://raw.githubusercontent.com/aballano/aballano.github.io/master/images/", "/images/")
-    let rendered = preserve_anchors(md.to_html_with(source, opts))
+    let rendered = preserve_anchors(md.to_html_with(body, opts))
     let blocks = rendered.split("<pre><code class=\"language-kotlin\">")
     let out = std.text.Builder.new()
     out.push_str(blocks[0])

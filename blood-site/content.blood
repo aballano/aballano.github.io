@@ -106,20 +106,14 @@ priv fn load_content() -> Content needs { std.sys.Fs, std.sys.Clock } fails { In
         let src = read_source("../${file}")?
         let node = root(src.meta)?
         let title = required(src.meta, node, "title")?
-        let route = if file == "404.md" { "/404.html" } else { required(src.meta, node, "permalink")? }
+        let route = required(src.meta, node, "permalink")?
         let section = match route {
             "/about/" => "about",
             "/search/" => "search",
             "/404.html" => "bench",
             _ => "notes",
         }
-        let body = match route {
-            "/archive/" => src.body.split("{%")[0].clone(),
-            "/categories/" => "",
-            "/search/" => "",
-            _ => src.body.clone(),
-        }
-        content.pages.push(new_page(route, title, body, content, section, field(src.meta, node, "kicker", std.text.lower(title))))
+        content.pages.push(new_page(route, title, src.body, content, section, field(src.meta, node, "kicker", std.text.lower(title))))
     }
     let files: Vec<str> = []
     for entry in std.sys.Fs.list("../_posts")? {

@@ -63,12 +63,8 @@ priv fn verify(content: Content, report: web.build.Report) needs { std.sys.Fs, s
     let sitemap = std.sys.Fs.read_text("${dir}/sitemap.xml")?
     check_xml(feed, "feed.xml")?
     check_xml(sitemap, "sitemap.xml")?
-    let index = std.sys.Fs.read_text("${dir}/search.json")?
-    let .Ok(rows) = try { std.json.decode<Vec<SearchItem>>(index)? } else {
-        fail Invalid { reason: "Invalid search index" }
-    }
     let n = content.posts.len()
-    require_site(rows.len() == n && feed.count("<entry>") == n, "Feed or search count differs from posts")?
+    require_site(feed.count("<entry>") == n, "Feed count differs from posts")?
     require_site(report.wasm.raw == 0u64, "Unexpected WASM output")?
     require_site(report.pages.len() == content.pages.len() + n, "Unexpected page count")?
     require_site(sitemap.count("<loc>") + 1u64 == report.pages.len(), "Unexpected sitemap count")?
@@ -96,6 +92,13 @@ priv fn verify(content: Content, report: web.build.Report) needs { std.sys.Fs, s
         if route == "/" {
             require_site(markup.count("class=\"card\"") == content.projects.len(), "Project count differs from YAML")?
         }
+        if route == "/search/" {
+            let keys = attributes(markup, "data-search")
+            require_site(keys.len() == n, "Search count differs from posts")?
+            for i in 0..n {
+                require_site(keys[i] == content.posts[i].keywords, "Search mismatch for ${content.posts[i].route}")?
+            }
+        }
         if route == "/" || route == "/archive/" || route == "/categories/" || route == "/search/" {
             for post in content.posts {
                 require_site(markup.contains("href=\"${post.route}\""), "Missing ${post.route} on ${route}")?
@@ -109,7 +112,6 @@ priv fn verify(content: Content, report: web.build.Report) needs { std.sys.Fs, s
     for i in 0..n {
         let post = content.posts[i]
         let url = "${content.origin}${post.route}"
-        require_site(rows[i].url == post.route && rows[i].title == post.title, "Search mismatch for ${url}")?
         require_site(entries[i + 1u64].contains("<id>${feed_id(url)}</id>"), "Feed ID mismatch for ${url}")?
         let markup = std.sys.Fs.read_text("${dir}/${web.build.route_to_file(post.route)}")?
         let neighbors = 0u64

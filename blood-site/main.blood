@@ -172,7 +172,6 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } f
     let assets = load_assets()?
     let content = load_content()?
     site.add_raw("feed.xml", atom(content))
-    site.add_raw("search.json", search_index(content.posts))
     for entry in std.sys.Fs.list("../images")? {
         if entry.kind is .File { site.add_raw_file("images/${entry.name}", "../images/${entry.name}")? }
     }

@@ -84,16 +84,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check whether Pages uses GitHub Actions
-        id: pages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"
-          if [[ "$mode" != workflow ]]; then
-            echo "Pages still builds from the branch. Skipping Blood deployment." >> "$GITHUB_STEP_SUMMARY"
-          fi
       - uses: actions/deploy-pages@v4
         id: deployment
-        if: steps.pages.outputs.mode == 'workflow'

@@ -1,5 +1,4 @@
 ---
-layout: post
 title: Delimiting your app boundaries with Kotlin's sealed classes
 categories:
   - Kotlin
@@ -7,7 +6,7 @@ categories:
 published: true
 ---
 
-![](https://raw.githubusercontent.com/aballano/aballano.github.io/master/images/delimiting-your-app-boundaries-with-kotlins-sealed-classes.webp)
+![](/images/delimiting-your-app-boundaries-with-kotlins-sealed-classes.webp)
 
 ---
 

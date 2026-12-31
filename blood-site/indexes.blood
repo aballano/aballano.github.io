@@ -1,24 +1,5 @@
 namespace aballano_site
 
-@derive(std.Json)
-priv struct SearchItem {
-    title: str
-    url: str
-    category: str
-    date: str
-}
-
-priv fn search_index(posts: Vec<Page>) -> str {
-    let rows: Vec<SearchItem> = []
-    for post in posts {
-        rows.push(SearchItem {
-            title: post.title.clone(), url: post.route.clone(),
-            category: std.text.join(post.categories, ", "), date: post.display_date.clone(),
-        })
-    }
-    std.json.encode(rows)
-}
-
 priv fn modified(post: Page) -> str {
     if post.updated.is_empty() { post.day.clone() } else { post.updated.clone() }
 }

@@ -2,7 +2,7 @@
 
 Blood and [blood-web](https://github.com/anomalyco/blood-web) generate the static
 site. Blood reads the existing YAML and Markdown, highlights Kotlin, writes the
-Atom feed and search index, and checks the output.
+Atom feed and searchable notes, and checks the output.
 
 ## Local build
 
@@ -43,7 +43,7 @@ and switcher live in `public/themes/`. Ordinary visits skip these files.
   Use YAML front matter with a title and a list of categories. The builder skips
   future dates in UTC and posts with `published: false`.
 - Blood's `md` renderer allows trusted HTML for embedded GitHub Gists. Use
-  fenced Kotlin blocks for highlighting. Post bodies do not run Liquid templates.
+  fenced Kotlin blocks for highlighting.
 - Edit About in `_pages/about.md` and the missing-page message in `404.md`.
   Blood reads page metadata from the existing files and renders the archive,
   categories and search directly.
@@ -59,8 +59,11 @@ PR builds save a `blood-site` artifact. The preview job checks GoStatic before
 posting a link. If the host is down, extract the artifact and serve the folder
 containing `index.html`.
 
-After checking the preview and merging, select **Settings → Pages → Source →
-GitHub Actions** and run **Actions → Blood site → Run workflow** on `master`.
-Subsequent pushes to `master` deploy the verified output. While Pages uses
-branch publishing, the workflow skips deployment and Jekyll stays in service.
-To roll back, select **Deploy from a branch** with `master` and `/ (root)`.
+**Before merging**, select **Settings → Pages → Source → GitHub Actions**.
+The repository root no longer contains a deployable site. Each push to
+`master` builds, verifies and deploys the Blood output. To publish again,
+run **Actions → Blood site → Run workflow** on `master`.
+
+To roll back the migration, revert the migration on `master` first. Once
+the old site files are back, select **Deploy from a branch** with `master`
+and `/ (root)`.
