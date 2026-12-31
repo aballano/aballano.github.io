@@ -107,7 +107,7 @@ priv fn draw_footer(content: Content, mut v: web.View<()>) {
 }
 
 priv fn theme_boot() -> str {
-    "(function(){try{var t=localStorage.getItem('bw:data-theme')||localStorage.getItem('bench-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})()"
+    "(function(){try{var t=localStorage.getItem('bw:data-theme')||localStorage.getItem('bench-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}if(new URLSearchParams(location.search).has('theme'))import('/themes/preview.js')})()"
 }
 
 priv fn add_page(mut site: web.build.Site, assets: Assets, page: Page, content: Content) {

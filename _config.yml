@@ -80,5 +80,6 @@ exclude:
   - Gemfile.lock
   - LICENSE
   - README.md
+  - DESIGN.md
   - CNAME
   - blood-site

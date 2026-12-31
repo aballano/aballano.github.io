@@ -59,7 +59,7 @@ jobs:
         run: |
           if [[ "$URL" =~ ^https://[a-z0-9]+\.gostatic\.app/?$ ]] &&
              curl --max-time 15 -fsS "$URL" | grep 'id="shelf"' >/dev/null; then
-            echo "message=[Open preview]($URL)" >> "$GITHUB_OUTPUT"
+            echo "message=[Bench]($URL) · [Orbit](${URL%/}/?theme=orbit) · [Press](${URL%/}/?theme=press)" >> "$GITHUB_OUTPUT"
           else
             echo "message=GoStatic is unavailable." >> "$GITHUB_OUTPUT"
           fi
@@ -68,7 +68,7 @@ jobs:
           comment-tag: site-preview
           message: |
             ${{ steps.check.outputs.message }}
-            [Download the blood-site artifact](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and serve the extracted folder with a static HTTP server.
+            [Download the blood-site artifact](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and serve the extracted folder with a static HTTP server. Open `/?theme=orbit` to compare themes.
 
   deploy:
     needs: build
