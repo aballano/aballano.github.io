@@ -169,7 +169,7 @@ priv fn draw_article(page: Page, content: Content, mut v: web.View<()>) {
         }
         v.div(class: "prose") { v =>
             // Only repository Markdown may supply HTML, including the embedded GitHub Gists.
-            v.html(web.Html.trusted(page.html))
+            v.html(web.Html.trusted(article_html(page.html)))
             if page.route == "/archive/" {
                 for year in content.years {
                     v.div(class: "archive-year") { v => draw_track(content.posts, year, "year", mut v) }

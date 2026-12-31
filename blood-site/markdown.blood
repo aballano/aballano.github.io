@@ -53,6 +53,32 @@ priv fn markdown(body: str) -> str {
     out.finish()
 }
 
+// Leave the lead image eager. Only change the page, so feed readers still get
+// the original markup and authors can opt individual images back in.
+priv fn article_html(markup: str) -> str {
+    let images = markup.split("<img ")
+    if images.len() < 3u64 { return markup.clone() }
+    let out = std.text.Builder.new()
+    out.push_str(images[0])
+    for i in 1u64..images.len() {
+        out.push_str("<img ")
+        if i > 1u64 && images[i].starts_with("src=\"") {
+            if (try { std.text.split_once(images[i], ">")? }) is .Ok(tag) {
+                if !tag.before.contains(" loading=") { out.push_str("loading=\"lazy\" ") }
+            }
+        }
+        out.push_str(images[i])
+    }
+    out.finish()
+}
+
+test "Articles defer later images and keep explicit loading hints" {
+    let page = article_html(markdown("![lead](/a.png)\n\n![diagram](/b.png)\n\n<img src=\"/c.png\" loading=\"eager\">"))
+    assert page.contains("<img src=\"/a.png\"")
+    assert page.contains("<img loading=\"lazy\" src=\"/b.png\"")
+    assert page.contains("<img src=\"/c.png\" loading=\"eager\">")
+}
+
 priv fn visible_text(markup: str) -> str {
     let out = std.text.Builder.new()
     for part in markup.split("<") {
