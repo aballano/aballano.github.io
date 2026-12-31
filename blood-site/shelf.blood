@@ -1,0 +1,94 @@
+namespace aballano_site
+
+priv struct Project {
+    title: str
+    summary: str
+    category: str
+    status: str
+    dot: str
+    stat: str
+    tags: Vec<str>
+    url: str
+    external: bool
+    label: str
+    footnote: str
+    restricted: bool
+    meta: str
+}
+
+priv fn draw_card(item: Project, mut v: web.View<()>) {
+    v.el("article", class: "card") { v =>
+        v.attr("data-cat", item.category)
+        v.div(class: "card-top") { v =>
+            v.span(class: "status") { v =>
+                v.leaf("span", class: item.dot)
+                v.text(item.status)
+            }
+            v.span(class: "cat") { v => v.text(item.category) }
+        }
+        v.el("h3") { v => v.text(item.title) }
+        v.p { v => v.text(item.summary) }
+        if !item.stat.is_empty() { v.div(class: "stat") { v => v.text(item.stat) } }
+        if !item.tags.is_empty() {
+            v.div(class: "tags") { v =>
+                for tag in item.tags { v.span(class: "tag") { v => v.text(tag) } }
+            }
+        }
+        v.div(class: "card-foot") { v =>
+            if !item.url.is_empty() {
+                v.link(item.url) { v =>
+                    if item.external {
+                        v.attr("target", "_blank")
+                        v.attr("rel", "noopener")
+                    }
+                    v.text(item.label)
+                }
+            } else if !item.footnote.is_empty() {
+                v.span(class: "ex") { v => v.text(item.footnote) }
+            } else if item.restricted {
+                v.span(class: "badge-private") { v => v.text("● private · ask for source") }
+            } else {
+                v.span(class: "ex") { v => v.text("personal log") }
+            }
+            if !item.meta.is_empty() { v.span(class: "ex") { v => v.text(item.meta) } }
+        }
+    }
+}
+
+priv fn draw_shelf(projects: Vec<Project>, mut v: web.View<()>) {
+    v.section(class: "block", id: "shelf") { v =>
+        v.div(class: "sec-head") { v =>
+            v.h2(class: "sec-title") { v =>
+                v.span(class: "idx") { v => v.text("01") }
+                v.span(class: "sl") { v => v.text("//") }
+                v.text("SHELF")
+            }
+            let n = projects.len()
+            v.span(class: "sec-meta", id: "shelfCount") { v =>
+                v.attr("aria-live", "polite")
+                v.text("${n} / ${n} items")
+            }
+        }
+        v.div(class: "chips") { v =>
+            v.attr("role", "group")
+            v.attr("aria-label", "Filter projects")
+            for category in ["all", "local-llm", "games", "tools"] {
+                let count = 0u64
+                for item in projects {
+                    if category == "all" || category == item.category { count += 1u64 }
+                }
+                v.el("button", class: "chip") { v =>
+                    v.attr("type", "button")
+                    v.attr("data-filter", category)
+                    v.attr("aria-pressed", if category == "all" { "true" } else { "false" })
+                    v.text(category)
+                    v.span(class: "n") { v => v.text("${count}") }
+                }
+            }
+        }
+        v.div(class: "grid", id: "grid") { v =>
+            for item in projects { draw_card(item, mut v) }
+        }
+        v.div(class: "empty", id: "empty") { v => v.text("no items match this filter") }
+    }
+}

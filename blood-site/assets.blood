@@ -1,0 +1,51 @@
+namespace aballano_site
+
+// Inline only the styles and controls used by each page. The shared tap
+// runtime stays in blood-web's cacheable, content-hashed file.
+priv struct Assets {
+    base: str
+    shelf: str
+    tracks: str
+    article: str
+    search: str
+    filter_js: str
+    search_js: str
+}
+
+priv fn read_css(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let source = std.sys.Fs.read_text(path)?
+    let out = std.text.Builder.new()
+    for line in source.split("\n") {
+        let rule = line.trim()
+        if rule.is_empty() || (rule.starts_with("/*") && rule.ends_with("*/")) { continue }
+        out.push_str(rule)
+        out.push_str("\n")
+    }
+    out.finish()
+}
+
+priv fn load_assets() -> Assets needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    Assets {
+        base: read_css("styles.css")?,
+        shelf: read_css("styles/shelf.css")?,
+        tracks: read_css("styles/tracks.css")?,
+        article: read_css("styles/article.css")?,
+        search: read_css("styles/search.css")?,
+        filter_js: std.sys.Fs.read_text("runtime/shelf.js")?,
+        search_js: std.sys.Fs.read_text("runtime/search.js")?,
+    }
+}
+
+priv fn page_assets(assets: Assets, route: str, mut tags: Vec<web.Head.Tag>) {
+    let css = std.text.Builder.new()
+    css.push_str(assets.base)
+    css.push_str(if route == "/" { assets.shelf } else { assets.article })
+    if route == "/" || route == "/archive/" || route == "/categories/" { css.push_str(assets.tracks) }
+    if route == "/search/" { css.push_str(assets.search) }
+    tags.push(web.Head.Tag { kind: "style", attrs: [], body: css.finish() })
+
+    if route == "/" || route == "/search/" {
+        let js = if route == "/" { assets.filter_js.clone() } else { assets.search_js.clone() }
+        tags.push(web.Head.Tag { kind: "script", attrs: [("type", "module")], body: move js })
+    }
+}

@@ -1,0 +1,73 @@
+namespace aballano_site
+
+priv struct Invalid { reason: str }
+
+priv fn parse_yaml(text: str, path: str) -> yaml.Doc fails { Invalid } {
+    try { yaml.parse(text)? } catch {
+        e => fail Invalid { reason: "${path}: ${e}" }
+    }
+}
+
+priv fn root(doc: yaml.Doc) -> yaml.NodeId fails { Invalid } {
+    let .Some(id) = doc.root_id() else { fail Invalid { reason: "Empty YAML document" } }
+    id
+}
+
+priv fn field(doc: yaml.Doc, id: yaml.NodeId, key: str, fallback: str = "") -> str {
+    let .Some(node) = doc.get(id, key) else { return fallback.clone() }
+    doc.as_str(node) ?? fallback.clone()
+}
+
+priv fn required(doc: yaml.Doc, id: yaml.NodeId, key: str) -> str fails { Invalid } {
+    let value = field(doc, id, key)
+    if value.is_empty() { fail Invalid { reason: "Missing ${key}" } }
+    value
+}
+
+priv fn strings(doc: yaml.Doc, id: yaml.NodeId, key: str) -> Vec<str> fails { Invalid } {
+    let items: Vec<str> = []
+    let .Some(seq) = doc.get(id, key) else { return items }
+    for i in 0..doc.child_count(seq) {
+        let .Some(node) = doc.at(seq, i) else { fail Invalid { reason: "Invalid ${key}" } }
+        let .Some(value) = doc.as_str(node) else { fail Invalid { reason: "Expected text in ${key}" } }
+        items.push(value.clone())
+    }
+    items
+}
+
+priv fn load_projects() -> Vec<Project> needs { std.sys.Fs } fails { Invalid, std.sys.IoError, std.Malformed } {
+    let path = "../_data/projects.yml"
+    let doc = parse_yaml(std.sys.Fs.read_text(path)?, path)?
+    let seq = root(doc)?
+    let items: Vec<Project> = []
+    for i in 0..doc.child_count(seq) {
+        let .Some(id) = doc.at(seq, i) else { fail Invalid { reason: "Invalid project ${i}" } }
+        let url = field(doc, id, "link_url")
+        let external = url.starts_with("https://") || url.starts_with("http://")
+        if !url.is_empty() && !external && (!url.starts_with("/") || url.starts_with("//")) {
+            fail Invalid { reason: "Unsupported project URL ${url}" }
+        }
+        let status = required(doc, id, "status")?
+        let color = match status {
+            "active" => "cyan",
+            "experiment" => "cyan",
+            "paused" => "amber",
+            "shelved" => "idle",
+            _ => "emerald",
+        }
+        let dot = field(doc, id, "dot", color)
+        let pulse = if field(doc, id, "pulse") == "true" { " pulse" } else { "" }
+        items.push(Project {
+            title: required(doc, id, "title")?,
+            category: required(doc, id, "category")?,
+            summary: required(doc, id, "summary")?,
+            status: status.clone(), dot: "dot ${dot}${pulse}",
+            stat: field(doc, id, "stat"), tags: strings(doc, id, "tags")?,
+            url: url.clone(), external,
+            label: field(doc, id, "link_label", if external { "open ↗" } else { "read more →" }),
+            footnote: field(doc, id, "footnote"), restricted: field(doc, id, "private") == "true",
+            meta: field(doc, id, "meta"),
+        })
+    }
+    items
+}

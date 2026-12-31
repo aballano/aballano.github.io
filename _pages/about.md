@@ -1,5 +1,4 @@
 ---
-layout: page
 title: About
 kicker: about // alberto ballano
 permalink: /about/

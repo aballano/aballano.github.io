@@ -1,0 +1,139 @@
+namespace aballano_site
+
+priv fn token_class(tone: syntax.Tone) -> str {
+    match tone {
+        .Keyword => "k",
+        .StringLit => "s",
+        .Comment => "c",
+        .Type => "kt",
+        .Number => "m",
+        .Function => "nf",
+        .Operator => "o",
+        .Constant => "kc",
+        _ => "",
+    }
+}
+
+priv fn kotlin(code: str, mut out: std.text.Builder) {
+    let lexer = syntax.start("kotlin")
+    let spans: Vec<syntax.Span> = []
+    let lines = code.split("\n")
+    for i in 0..lines.len() {
+        if i > 0u64 { out.push_str("\n") }
+        let line = lines[i]
+        spans.clear()
+        syntax.lex_line(mut lexer, line, mut spans)
+        for span in spans {
+            let cls = token_class(span.tone)
+            let token = html.escape_text(line[span.start..span.end].clone())
+            if cls.is_empty() { out.push_str(token) }
+            else { out.push_str("<span class=\"${cls}\">${token}</span>") }
+        }
+    }
+}
+
+priv fn markdown(body: str) -> str {
+    // Repository posts contain trusted Gist embeds. GFM's tag filter strips scripts.
+    let opts = md.Options { flavor: .Document, unsafe_html: true, heading_ids: false }
+    let rendered = preserve_anchors(md.to_html_with(body, opts))
+    let blocks = rendered.split("<pre><code class=\"language-kotlin\">")
+    let out = std.text.Builder.new()
+    out.push_str(blocks[0])
+    for i in 1u64..blocks.len() {
+        let .Ok(pair) = try { std.text.split_once(blocks[i], "</code></pre>")? } else {
+            return rendered.clone()
+        }
+        out.push_str("<pre class=\"highlight\"><code>")
+        kotlin(html.decode_entities(pair.before), mut out)
+        out.push_str("</code></pre>")
+        out.push_str(pair.after)
+    }
+    out.finish()
+}
+
+// Leave the lead image eager. Only change the page, so feed readers still get
+// the original markup and authors can opt individual images back in.
+priv fn article_html(markup: str) -> str {
+    let images = markup.split("<img ")
+    if images.len() < 3u64 { return markup.clone() }
+    let out = std.text.Builder.new()
+    out.push_str(images[0])
+    for i in 1u64..images.len() {
+        out.push_str("<img ")
+        if i > 1u64 && images[i].starts_with("src=\"") {
+            if (try { std.text.split_once(images[i], ">")? }) is .Ok(tag) {
+                if !tag.before.contains(" loading=") { out.push_str("loading=\"lazy\" ") }
+            }
+        }
+        out.push_str(images[i])
+    }
+    out.finish()
+}
+
+test "Articles defer later images and keep explicit loading hints" {
+    let page = article_html(markdown("![lead](/a.png)\n\n![diagram](/b.png)\n\n<img src=\"/c.png\" loading=\"eager\">"))
+    assert page.contains("<img src=\"/a.png\"")
+    assert page.contains("<img loading=\"lazy\" src=\"/b.png\"")
+    assert page.contains("<img src=\"/c.png\" loading=\"eager\">")
+}
+
+priv fn visible_text(markup: str) -> str {
+    let out = std.text.Builder.new()
+    for part in markup.split("<") {
+        let text = if (try { std.text.split_once(part, ">")? }) is .Ok(pair) {
+            pair.after.clone()
+        } else { part.clone() }
+        out.push_str(text)
+    }
+    html.decode_entities(out.finish())
+}
+
+priv fn plain_text(markup: str) -> str {
+    let words: Vec<str> = []
+    let text = visible_text(markup)
+    for word in std.text.words_views(text) { words.push(word.to_owned()) }
+    std.text.join(words, " ")
+}
+
+test "Markdown preserves embeds and escapes Kotlin tokens" {
+    let code = markdown("~~~kotlin\nfun foo(x: Int) = x < 42\n~~~\n\n<script src=\"gist.js\"></script>")
+    assert code.contains("<span class=\"k\">fun</span>")
+    assert code.contains("&lt;")
+    assert code.contains("<script src=\"gist.js\"></script>")
+}
+
+// Derive anchors from visible labels. Markdown link targets must not enter the ID.
+priv fn heading_id(label: str) -> str {
+    let out = std.text.Builder.new()
+    for ch in std.text.chars(std.text.lower(label)) {
+        if ch == 32u32 { out.push_str("-") }
+        else if std.text.is_alphanumeric(ch) || ch == 45u32 || ch == 95u32 { out.push_char(ch) }
+    }
+    out.finish()
+}
+
+priv fn preserve_anchors(markup: str) -> str {
+    let ids: Vec<str> = []
+    let lines = markup.split("\n")
+    for i in 0..lines.len() {
+        let line = lines[i]
+        if !line.starts_with("<h") || line.len() < 5u64 || line.byte(3u64) != '>' { continue }
+        if line.byte(2u64) < '1' || line.byte(2u64) > '6' { continue }
+        let base = heading_id(visible_text(line))
+        let id = base.clone()
+        let n = 0u64
+        while ids.contains(id) {
+            n += 1u64
+            id = "${base}-${n}"
+        }
+        ids.push(id.clone())
+        lines[i] = "${line[0..3]} id=\"${id}\"${line[3..line.len()]}"
+    }
+    std.text.join(lines, "\n")
+}
+
+test "Heading IDs keep punctuation spacing and omit link destinations" {
+    let page = markdown("## GDD - Game Design Document\n\n## [link](https://example.org)")
+    assert page.contains("id=\"gdd---game-design-document\"")
+    assert page.contains("id=\"link\"")
+}

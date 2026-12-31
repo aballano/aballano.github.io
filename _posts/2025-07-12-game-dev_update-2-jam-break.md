@@ -1,5 +1,4 @@
 ---
-layout: post
 title: Gamedev Update 2
 categories:
   - Gamedev
@@ -10,7 +9,7 @@ categories:
 published: true
 ---
 
-![](https://raw.githubusercontent.com/aballano/aballano.github.io/master/images/zdv_jam_1.png "ZDV Jam Logo")
+![](/images/zdv_jam_1.png "ZDV Jam Logo")
 
 ---
 

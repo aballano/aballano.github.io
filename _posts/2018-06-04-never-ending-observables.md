@@ -1,5 +1,4 @@
 ---
-layout: post
 title: Dealing with RxJava's never-ending Observables
 categories:
   - RxJava
@@ -10,7 +9,7 @@ categories:
 published: true
 ---
 
-![](https://raw.githubusercontent.com/aballano/aballano.github.io/master/images/never-ending-observables.webp "A never ending Observable diagram")
+![](/images/never-ending-observables.webp "A never ending Observable diagram")
 
 ---
 

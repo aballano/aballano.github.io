@@ -1,0 +1,206 @@
+namespace aballano_site
+
+priv fn draw_theme_button(value: str, label: str, mut v: web.View<()>) {
+    v.el("button", class: "theme-toggle") { v =>
+        v.attr("type", "button")
+        v.attr("aria-label", "Use ${value} theme")
+        v.tap(.DocAttr { name: "data-theme", value: value.clone(), remember: true })
+        v.leaf("span", class: "sw")
+        v.span(class: "lbl") { v => v.text(label) }
+    }
+}
+
+priv fn nav_link(section: str, label: str, url: str, mut v: web.View<()>) {
+    v.link(url, class: if section == label { "active" } else { "" }) { v =>
+        if section == label { v.attr("aria-current", "page") }
+        v.text(label)
+    }
+}
+
+priv fn draw_header(section: str, mut v: web.View<()>) {
+    v.header(class: "topbar") { v =>
+        v.link("/", class: "brand") { v =>
+            v.span(class: "prompt") { v => v.text("~/") }
+            v.text("aballano.github.io")
+            v.span(class: "path") { v => v.text("/${section}") }
+        }
+        v.nav(class: "nav") { v =>
+            v.attr("aria-label", "Main")
+            nav_link(section, "bench", "/", mut v)
+            nav_link(section, "notes", "/archive/", mut v)
+            nav_link(section, "about", "/about/", mut v)
+            nav_link(section, "search", "/search/", mut v)
+            draw_theme_button("dark", "light", mut v)
+            draw_theme_button("light", "dark", mut v)
+        }
+    }
+}
+
+priv fn draw_identity(mut v: web.View<()>) {
+    v.div(class: "ident", id: "about") { v =>
+        v.div { v =>
+            v.p(class: "kicker") { v => v.text("// lab notebook · est. 2011") }
+            v.h1 { v => v.text("Alberto Ballano") }
+            v.p { v =>
+                v.el("strong") { v => v.text("Android & Kotlin engineer since 2011") }
+                v.text(", with stints at Spotify, TravelPerk, 47 Degrees and XING. On the side I tinker with local LLMs, build small personal tools, and occasionally make games in Godot.")
+            }
+        }
+        v.div(class: "spec") { v =>
+            v.attr("aria-label", "Quick facts")
+            v.el("dl") { v =>
+                v.el("dt") { v => v.text("role") }
+                v.el("dd") { v => v.text("android / kotlin") }
+                v.el("dt") { v => v.text("since") }
+                v.el("dd") { v => v.text("2011") }
+                v.el("dt") { v => v.text("bench") }
+                v.el("dd") { v => v.text("llm · tools · godot") }
+                v.el("dt") { v => v.text("status") }
+                v.el("dd", class: "live") { v =>
+                    v.leaf("span", class: "dot emerald pulse")
+                    v.text("tinkering")
+                }
+            }
+        }
+    }
+}
+
+priv struct Link {
+    label: str
+    url: str
+}
+
+priv struct Content {
+    projects: Vec<Project>
+    posts: Vec<Page>
+    pages: Vec<Page>
+    topics: Vec<str>
+    years: Vec<str>
+    year: str
+    links: Vec<Link>
+    origin: str
+    avatar: str
+    analytics: str
+    name: str
+    author: str
+    description: str
+    bluesky: str
+}
+
+priv fn external_link(url: str, label: str, mut v: web.View<()>) {
+    v.link(url) { v =>
+        v.attr("target", "_blank")
+        v.attr("rel", if label == "bluesky" { "me noopener" } else { "noopener" })
+        v.text(label)
+    }
+}
+
+priv fn draw_footer(content: Content, mut v: web.View<()>) {
+    v.footer(class: "footer") { v =>
+        v.span { v => v.text("© ${content.year} alberto ballano") }
+        v.nav { v =>
+            v.attr("aria-label", "Elsewhere")
+            for link in content.links { external_link(link.url, link.label, mut v) }
+            v.link("/feed.xml") { v => v.text("rss") }
+        }
+    }
+}
+
+priv fn theme_boot() -> str {
+    "(function(){try{var t=localStorage.getItem('bw:data-theme')||localStorage.getItem('bench-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}if(new URLSearchParams(location.search).has('theme'))import('/themes/preview.js')})()"
+}
+
+priv fn add_page(mut site: web.build.Site, assets: Assets, page: Page, content: Content) {
+    let more: Vec<web.Head.Tag> = []
+    more.push(web.Head.Tag { kind: "script", attrs: [], body: theme_boot() })
+    page_assets(assets, page.route, mut more)
+    more.push(web.Head.Tag.link("alternate", "/feed.xml").attr("type", "application/atom+xml"))
+    more.push(web.Head.Tag.meta("author", "Alberto Ballano"))
+    if page.route != "/404.html" {
+        more.push(web.Head.Tag {
+            kind: "script", attrs: [("type", "application/ld+json")], body: structured_data(page, content)
+        })
+    }
+    if !page.day.is_empty() {
+        more.push(web.Head.Tag.meta("article:published_time", "${page.day}T00:00:00Z"))
+    }
+    if !content.analytics.is_empty() {
+        more.push(web.Head.Tag { kind: "script", attrs: [], body:
+            "if(location.origin==='${content.origin}'){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${content.analytics}');var s=document.createElement('script');s.async=true;s.fetchPriority='low';s.src='https://www.googletagmanager.com/gtag/js?id=${content.analytics}';document.head.appendChild(s)}"
+        })
+    }
+    let canonical = site.canonical(page.route)
+    let title = if page.route == "/" { page.title.clone() } else { "${page.title} — Alberto Ballano" }
+    let head = web.Head {
+        title,
+        description: page.description,
+        noindex: page.route == "/404.html",
+        social: web.Social {
+            card: .Summary, site_name: "Alberto Ballano", image: content.avatar.clone(),
+            og_type: if page.day.is_empty() { "website" } else { "article" },
+        },
+        canonical,
+        color_scheme: "dark light",
+        theme_color: "#0E1116",
+        icons: web.Icons { ico: "/favicon.ico" },
+        more: move more,
+    }
+    site.add_page(page.route, head) { v =>
+        v.div(class: "site-shell") { v =>
+            draw_header(page.section, mut v)
+            v.main(class: "main", id: "main") { v =>
+                if page.route == "/" {
+                    draw_identity(mut v)
+                    draw_shelf(content.projects, mut v)
+                    draw_notes(content.posts, mut v)
+                } else {
+                    draw_article(page, content, mut v)
+                }
+            }
+            draw_footer(content, mut v)
+        }
+    }
+}
+
+priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, std.Malformed, Invalid } {
+    let site = web.build.Site.new("target/dist")
+    site.clean = true
+    site.public_dir = "public"
+    site.tap_file = "runtime/blood-tap.min.js"
+    site.runtime_file = ""
+
+    let assets = load_assets()?
+    let content = load_content()?
+    site.add_raw("feed.xml", atom(content))
+    for entry in std.sys.Fs.list("../images")? {
+        if entry.kind is .File { site.add_raw_file("images/${entry.name}", "../images/${entry.name}")? }
+    }
+    site.origin = content.origin.clone()
+    for page in content.pages { add_page(mut site, assets, page, content) }
+    for post in content.posts { add_page(mut site, assets, post, content) }
+
+    let rep = site.build()?
+    verify(content, rep)?
+    std.sys.Stdio.write_out(rep.format_table())?
+    true
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let ok = try { run_build()? } catch {
+            Invalid { reason } => {
+                std.sys.Stdio.eprintln(reason)
+                false
+            }
+            std.Malformed { .. } => {
+                std.sys.Stdio.eprintln("Invalid UTF-8 in site content")
+                false
+            }
+            e => {
+                std.sys.Stdio.eprintln("blood-site build failed: ${e}")
+                false
+            }
+        }
+        if ok { 0u8 } else { 1u8 }
+    }
+}

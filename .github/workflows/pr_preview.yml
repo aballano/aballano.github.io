@@ -1,25 +1,88 @@
-name: Pull request site preview
-on: [pull_request]
+name: Blood site
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions: 
-      pull-requests: write 
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/jekyll-build-pages@v1
+        with:
+          persist-credentials: false
+      - name: Build and verify the site
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/5e39bf1df33b6f948a10ad29dc8060682bf0233d/tools/install/install.sh -o "$RUNNER_TEMP/install-blood.sh"
+          sh "$RUNNER_TEMP/install-blood.sh" --version 0.0.26
+          export PATH="$HOME/.blood/bin:$PATH"
+          blood-site/build.sh
+      - name: Save preview
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: blood-site
+          path: blood-site/target/dist/
+          if-no-files-found: error
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: blood-site/target/dist/
+
+  preview:
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: blood-site
+          path: preview
       - name: Deploy via GoStatic
         id: deploy
+        continue-on-error: true
         uses: DigitalSVN/GoStatic@v1.2
         with:
           api-token: ${{ secrets.GOSTATIC_API_TOKEN }}
-          source-dir: './_site'
-      - name: Output the deployment URL
-        run: echo "URL ${{ steps.deploy.outputs.url }}"
-      - name: Comment Pull Request
-        uses: thollander/actions-comment-pull-request@v3.0.1
+          source-dir: ./preview
+      - name: Check preview availability
+        id: check
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          if [[ "$URL" =~ ^https://[a-z0-9]+\.gostatic\.app/?$ ]] &&
+             curl --max-time 15 -fsS "$URL" | grep 'id="shelf"' >/dev/null; then
+            echo "message=[Bench]($URL) · [Orbit](${URL%/}/?theme=orbit) · [Press](${URL%/}/?theme=press)" >> "$GITHUB_OUTPUT"
+          else
+            echo "message=GoStatic is unavailable." >> "$GITHUB_OUTPUT"
+          fi
+      - uses: thollander/actions-comment-pull-request@v3.0.1
         with:
-          comment_tag: site-preview
-          reactions: rocket
+          comment-tag: site-preview
           message: |
-            URL ready at ${{ steps.deploy.outputs.url }}!
+            ${{ steps.check.outputs.message }}
+            [Download the blood-site artifact](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and serve the extracted folder with a static HTTP server. Open `/?theme=orbit` to compare themes.
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

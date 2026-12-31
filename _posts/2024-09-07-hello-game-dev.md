@@ -1,5 +1,4 @@
 ---
-layout: post
 title: Getting into Game development
 categories:
   - Gamedev
@@ -10,7 +9,7 @@ categories:
 published: true
 ---
 
-![](https://raw.githubusercontent.com/aballano/aballano.github.io/master/images/Godot_logo.svg "Godot logo")
+![](/images/Godot_logo.svg "Godot logo")
 
 ---
 
@@ -61,7 +60,7 @@ Ok, so I've got a goal, basic mechanics that I would have to spice up, and a rel
 
 I was advised several times that writing things down makes the process easier, and I agree. I already overdid this in the past involving multiple tools that I was not used to and it ended up being too overwhelming. So this time I decided to open up a simple Google doc and copy a GDD template with some predefined sections:
 
-<image width=200 src="https://raw.githubusercontent.com/aballano/aballano.github.io/master/images/gdd.png" />
+<image width=200 src="/images/gdd.png" />
 
 A **GDD** is a document you can get from multiple places, ping me on Twitter and I can share the template I used, although it is pretty basic. 
 

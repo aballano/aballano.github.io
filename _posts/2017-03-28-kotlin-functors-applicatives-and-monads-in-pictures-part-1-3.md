@@ -1,5 +1,4 @@
 ---
-layout: post
 title: Kotlin Functors, Applicatives, And Monads in Pictures. Part 1/3
 categories:
   - Functional Programming

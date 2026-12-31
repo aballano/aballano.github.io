@@ -1,10 +1,7 @@
-# aballanos's Github Pages
+# Alberto Ballano’s Lab Bench
 
-An (in)formal blog to share blogs, ideas, games, etc.
+Personal projects and notes at [aballano.github.io](https://aballano.github.io).
 
+See [the Blood site guide](blood-site/README.md) to build, preview or publish.
 
-### Jekyll Theme
-This website uses the https://github.com/amitmerchant1990/reverie
-
-##### License
-MIT
+[MIT license](LICENSE)

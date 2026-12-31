@@ -1,5 +1,4 @@
 ---
-layout: post
 title: 'Reactive Functional Presenters: Handling Typing notifications.'
 categories:
   - RxJava
