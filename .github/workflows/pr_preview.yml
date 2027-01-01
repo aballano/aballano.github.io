@@ -30,7 +30,7 @@ jobs:
           if-no-files-found: error
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: blood-site/target/dist/
 
