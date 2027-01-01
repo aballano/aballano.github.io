@@ -23,7 +23,7 @@ jobs:
           blood-site/build.sh
       - name: Save preview
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blood-site
           path: blood-site/target/dist/
